@@ -195,18 +195,86 @@ function generateHistoricalData(stockSym, basePrice, days = 90) {
   const prices = [];
 
   for (let i = 0; i < days; i++) {
-    const drift = (seededRandom() - 0.48) * volatility * p;
+    const prevClose = i === 0 ? +(basePrice * 0.98).toFixed(2) : prices[i - 1].close;
+    
+    // Calculate new close price
+    const drift = (seededRandom() - 0.485) * volatility * p;
     p = +(p + drift + (seededRandom() - 0.5) * p * 0.008).toFixed(2);
     p = Math.max(p, basePrice * 0.6);
+    
+    const open = prevClose;
+    const close = p;
+    
+    // High and low must bound open and close
+    const maxOC = Math.max(open, close);
+    const minOC = Math.min(open, close);
+    
+    const high = +(maxOC + seededRandom() * volatility * p * 0.45).toFixed(2);
+    const low = +(minOC - seededRandom() * volatility * p * 0.45).toFixed(2);
+
     const d = new Date(2025, 0, 1);
     d.setDate(d.getDate() + i);
+    
     prices.push({
       date: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-      close: p,
+      open,
+      high,
+      low,
+      close,
+      wick: [low, high]
     });
   }
   return prices;
 }
+
+// ==================== CUSTOM RECHARTS CANDLESTICK SHAPE ====================
+const Candlestick = (props) => {
+  const { x, y, width, height, payload } = props;
+  if (!payload) return null;
+
+  const { open, close, high, low } = payload;
+  const isBullish = close >= open;
+  const color = isBullish ? "#10B981" : "#EF4444";
+  
+  // y is the coordinate of 'high' (top of the wick)
+  // height is the pixel height of the wick (from high to low)
+  const range = high - low;
+  const ratio = range === 0 ? 0 : height / range;
+
+  const yOpen = y + (high - Math.max(open, close)) * ratio;
+  const yClose = y + (high - Math.min(open, close)) * ratio;
+  
+  const bodyTop = yOpen;
+  const bodyHeight = Math.max(1, yClose - yOpen); // Minimum 1px height
+  
+  const bodyWidth = Math.max(2, width - 2);
+  const bodyX = x + (width - bodyWidth) / 2;
+  const centerX = x + width / 2;
+
+  return (
+    <g>
+      {/* Wick line (High to Low) */}
+      <line
+        x1={centerX}
+        y1={y}
+        x2={centerX}
+        y2={y + height}
+        stroke={color}
+        strokeWidth={1.5}
+      />
+      {/* Candle Body (Open to Close) */}
+      <rect
+        x={bodyX}
+        y={bodyTop}
+        width={bodyWidth}
+        height={bodyHeight}
+        fill={color}
+        stroke={color}
+        strokeWidth={1}
+      />
+    </g>
+  );
+};
 
 // ==================== FUNCTION TO GENERATE VOLUME DATA ====================
 function generateVolumeData(stockSym, basePrice, days = 60) {
@@ -619,16 +687,37 @@ export default function NEPSEApp() {
   const [dateTo, setDT] = useState("2025-05-01");
   const [loading, setLoading] = useState(false);
   const [predicted, setPred] = useState(false);
+  const [chartType, setChartType] = useState("candle"); // candle or line
 
   const { prices, nepseIndex, nepseChange } = useLivePrices(ALL_NEPSE);
 
-  // Get historical data for selected stock
-  const selectedStock = ALL_NEPSE.find(c => c.sym === sel) || ALL_NEPSE[0];
+  // Get base stock and live data first
+  const baseStock = ALL_NEPSE.find(c => c.sym === sel) || ALL_NEPSE[0];
   const stockHistory = HISTORICAL_DATA.get(sel) || HISTORICAL_DATA.get("NABIL");
 
-  // Filter historical data based on range
+  const liveData = prices[sel] ?? {};
+  const livePrice = liveData.price ?? baseStock.price;
+  const liveChg = liveData.chg ?? baseStock.chg;
+  const predPrice = +(livePrice * 1.032).toFixed(2);
+
+  // Filter historical data based on range AND append live candle
   const getFilteredHistory = () => {
-    const allData = stockHistory.priceHistory;
+    const allData = [...stockHistory.priceHistory];
+    
+    const open = baseStock.price;
+    const close = livePrice;
+    const high = liveData.high ?? baseStock.high;
+    const low = liveData.low ?? baseStock.low;
+    
+    allData.push({
+      date: "Today",
+      open,
+      high,
+      low,
+      close,
+      wick: [low, high]
+    });
+
     switch (range) {
       case "1M": return allData.slice(-30);
       case "3M": return allData.slice(-60);
@@ -638,19 +727,17 @@ export default function NEPSEApp() {
   };
 
   const histData = getFilteredHistory();
-  const volumeData = stockHistory.volumeHistory;
+  const volumeData = [
+    ...stockHistory.volumeHistory, 
+    { date: "Today", vol: liveData.volume ?? (parseInt(baseStock.vol) * 1000) }
+  ];
+  
   const tickEvery = Math.max(1, Math.floor(histData.length / 6));
 
   function runPredict() {
     setLoading(true);
     setTimeout(() => { setLoading(false); setPred(true); }, 1400);
   }
-
-  const baseStock = ALL_NEPSE.find(c => c.sym === sel) || ALL_NEPSE[0];
-  const liveData = prices[sel] ?? {};
-  const livePrice = liveData.price ?? baseStock.price;
-  const liveChg = liveData.chg ?? baseStock.chg;
-  const predPrice = +(livePrice * 1.032).toFixed(2);
 
   const navBar = (activePage) => (
     <nav className="nb">
@@ -930,8 +1017,14 @@ export default function NEPSEApp() {
 
           {/* Historical Chart - DISTINCT FOR EACH STOCK */}
           <div className="panel">
-            <div className="shdr">
-              <div className="shdr-t">Historical Price — {sel}</div>
+            <div className="shdr" style={{ flexWrap: "wrap", gap: "8px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                <div className="shdr-t">Historical Price — {sel}</div>
+                <div style={{ display: "flex", gap: "2px", background: "#0A0E1A", border: "1px solid #1E2A45", borderRadius: "6px", padding: "2px" }}>
+                  <button className={`tp${chartType === "candle" ? " ton" : ""}`} style={{ padding: "3px 8px", fontSize: "9px" }} onClick={() => setChartType("candle")}>🕯️ Candle</button>
+                  <button className={`tp${chartType === "line" ? " ton" : ""}`} style={{ padding: "3px 8px", fontSize: "9px" }} onClick={() => setChartType("line")}>📈 Line</button>
+                </div>
+              </div>
               <div className="tpills">
                 {["1M", "3M", "6M", "1Y"].map(r => (
                   <button key={r} className={`tp${range === r ? " ton" : ""}`} onClick={() => setRange(r)}>{r}</button>
@@ -939,23 +1032,35 @@ export default function NEPSEApp() {
               </div>
             </div>
             <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={histData} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="4 4" stroke="#1E2A45" />
-                <XAxis dataKey="date" tick={{ fill: "#4A5568", fontSize: 9, fontFamily: "'JetBrains Mono'" }}
-                  tickLine={false} axisLine={false} interval={tickEvery} />
-                <YAxis domain={["auto", "auto"]} tick={{ fill: "#4A5568", fontSize: 9, fontFamily: "'JetBrains Mono'" }}
-                  tickLine={false} axisLine={false} width={52} tickFormatter={v => `Rs${v}`} />
-                <Tooltip content={<CTip />} />
-                <Area type="monotone" dataKey="close" name="Close"
-                  stroke="#3B82F6" strokeWidth={2} fill="url(#hg)" dot={false}
-                  activeDot={{ r: 4, fill: "#3B82F6" }} />
-              </AreaChart>
+              {chartType === "candle" ? (
+                <BarChart data={histData} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="4 4" stroke="#1E2A45" vertical={false} />
+                  <XAxis dataKey="date" tick={{ fill: "#4A5568", fontSize: 9, fontFamily: "'JetBrains Mono'" }}
+                    tickLine={false} axisLine={false} interval={tickEvery} />
+                  <YAxis domain={["auto", "auto"]} tick={{ fill: "#4A5568", fontSize: 9, fontFamily: "'JetBrains Mono'" }}
+                    tickLine={false} axisLine={false} width={52} tickFormatter={v => `Rs${v}`} />
+                  <Tooltip content={<CTip />} />
+                  <Bar dataKey="wick" shape={<Candlestick />} />
+                </BarChart>
+              ) : (
+                <AreaChart data={histData} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="4 4" stroke="#1E2A45" />
+                  <XAxis dataKey="date" tick={{ fill: "#4A5568", fontSize: 9, fontFamily: "'JetBrains Mono'" }}
+                    tickLine={false} axisLine={false} interval={tickEvery} />
+                  <YAxis domain={["auto", "auto"]} tick={{ fill: "#4A5568", fontSize: 9, fontFamily: "'JetBrains Mono'" }}
+                    tickLine={false} axisLine={false} width={52} tickFormatter={v => `Rs${v}`} />
+                  <Tooltip content={<CTip />} />
+                  <Area type="monotone" dataKey="close" name="Close"
+                    stroke="#3B82F6" strokeWidth={2} fill="url(#hg)" dot={false}
+                    activeDot={{ r: 4, fill: "#3B82F6" }} />
+                </AreaChart>
+              )}
             </ResponsiveContainer>
           </div>
 
@@ -1029,16 +1134,28 @@ export default function NEPSEApp() {
 // ==================== CHART TOOLTIP COMPONENT ====================
 function CTip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
+  const data = payload[0].payload;
+  const isOHLC = data && typeof data.open === "number";
+
   return (
-    <div style={{ background: "#0F1629", border: "1px solid #1E2A45", borderRadius: 8, padding: "9px 13px", fontFamily: "'JetBrains Mono',monospace", fontSize: 11 }}>
-      <div style={{ color: "#8892A4", marginBottom: 5 }}>{label}</div>
-      {payload.map(p => (
-        <div key={p.name} style={{ color: p.color, fontWeight: 600 }}>
-          {p.name}: {typeof p.value === "number" && p.value > 50000
-            ? (p.value / 1e6).toFixed(2) + "M"
-            : p.value?.toLocaleString?.() ?? p.value}
+    <div style={{ background: "#0F1629", border: "1px solid #1E2A45", borderRadius: 8, padding: "10px 14px", fontFamily: "'JetBrains Mono',monospace", fontSize: 11, boxShadow: "0 10px 25px rgba(0,0,0,0.5)" }}>
+      <div style={{ color: "#8892A4", marginBottom: 6, fontWeight: 500 }}>{label}</div>
+      {isOHLC ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+          <div>Open:  <span style={{ color: "#F1F5F9", fontWeight: 600 }}>Rs {data.open.toFixed(2)}</span></div>
+          <div>High:  <span style={{ color: "#10B981", fontWeight: 600 }}>Rs {data.high.toFixed(2)}</span></div>
+          <div>Low:   <span style={{ color: "#EF4444", fontWeight: 600 }}>Rs {data.low.toFixed(2)}</span></div>
+          <div>Close: <span style={{ color: "#60A5FA", fontWeight: 600 }}>Rs {data.close.toFixed(2)}</span></div>
         </div>
-      ))}
+      ) : (
+        payload.map(p => (
+          <div key={p.name} style={{ color: p.color || "#3B82F6", fontWeight: 600 }}>
+            {p.name}: {typeof p.value === "number" && p.value > 50000
+              ? (p.value / 1e6).toFixed(2) + "M"
+              : p.value?.toLocaleString?.() ?? p.value}
+          </div>
+        ))
+      )}
     </div>
   );
 }
