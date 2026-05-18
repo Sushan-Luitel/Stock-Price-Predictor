@@ -10,113 +10,113 @@ import {
 ═══════════════════════════════════════════════════════════════ */
 const ALL_NEPSE = [
   // ── COMMERCIAL BANKS ──
-  { sym:"NABIL",   name:"Nabil Bank Ltd.",               sector:"Commercial Bank",    price:1432, chg:2.4,  vol:"1.2M",  open:1400, high:1445, low:1398, pe:18.4, marketCap:85200000000 },
-  { sym:"NICA",    name:"NIC Asia Bank Ltd.",             sector:"Commercial Bank",    price:762,  chg:-0.8, vol:"980K",   open:770,  high:775,  low:758,  pe:14.2, marketCap:42100000000 },
-  { sym:"NTC",     name:"Nepal Telecom",                  sector:"Telecom",            price:858,  chg:1.1,  vol:"540K",   open:848,  high:862,  low:845,  pe:22.1, marketCap:78300000000 },
-  { sym:"HIDCL",   name:"HIDCL",                          sector:"Hydropower",         price:224,  chg:3.2,  vol:"2.1M",   open:217,  high:228,  low:215,  pe:28.5, marketCap:18600000000 },
-  { sym:"PRVU",    name:"Prabhu Bank Ltd.",               sector:"Commercial Bank",    price:412,  chg:-1.4, vol:"730K",   open:418,  high:422,  low:409,  pe:12.8, marketCap:22400000000 },
-  { sym:"UPPER",   name:"Upper Tamakoshi Hydropower",     sector:"Hydropower",         price:334,  chg:0.6,  vol:"1.5M",   open:332,  high:338,  low:330,  pe:19.2, marketCap:15200000000 },
-  { sym:"SHIVM",   name:"Shiva Shrestha Finance",         sector:"Finance",            price:1102, chg:4.1,  vol:"320K",   open:1060, high:1108, low:1055, pe:31.0, marketCap:18500000000 },
-  { sym:"SCB",     name:"Standard Chartered Bank",        sector:"Commercial Bank",    price:3100, chg:-0.3, vol:"210K",   open:3109, high:3120, low:3095, pe:20.6, marketCap:186000000000 },
-  { sym:"SANIMA",  name:"Sanima Bank Ltd.",               sector:"Commercial Bank",    price:328,  chg:1.8,  vol:"890K",   open:322,  high:332,  low:320,  pe:13.5, marketCap:18500000000 },
-  { sym:"BOKL",    name:"Bank of Kathmandu",              sector:"Commercial Bank",    price:246,  chg:-2.1, vol:"650K",   open:251,  high:253,  low:244,  pe:11.9, marketCap:13500000000 },
-  { sym:"EBL",     name:"Everest Bank Ltd.",              sector:"Commercial Bank",    price:1680, chg:0.9,  vol:"440K",   open:1665, high:1688, low:1660, pe:17.8, marketCap:75200000000 },
-  { sym:"MBL",     name:"Machhapuchchhre Bank Ltd.",      sector:"Commercial Bank",    price:196,  chg:-0.4, vol:"1.1M",   open:197,  high:199,  low:194,  pe:10.2, marketCap:10800000000 },
-  { sym:"ADBL",    name:"Agricultural Dev. Bank Ltd.",    sector:"Commercial Bank",    price:388,  chg:2.2,  vol:"770K",   open:380,  high:392,  low:378,  pe:15.4, marketCap:21400000000 },
-  { sym:"GBIME",   name:"Global IME Bank Ltd.",           sector:"Commercial Bank",    price:268,  chg:-1.0, vol:"1.4M",   open:271,  high:274,  low:265,  pe:12.1, marketCap:14800000000 },
-  { sym:"KBL",     name:"Kumari Bank Ltd.",               sector:"Commercial Bank",    price:202,  chg:0.5,  vol:"590K",   open:201,  high:205,  low:200,  pe:10.8, marketCap:11100000000 },
-  { sym:"SBL",     name:"Sunrise Bank Ltd.",              sector:"Commercial Bank",    price:168,  chg:-0.6, vol:"480K",   open:169,  high:171,  low:167,  pe:9.8,  marketCap:9200000000 },
-  { sym:"PCBL",    name:"Prime Commercial Bank",          sector:"Commercial Bank",    price:188,  chg:1.1,  vol:"620K",   open:186,  high:190,  low:185,  pe:11.2, marketCap:10300000000 },
-  { sym:"NBB",     name:"Nepal Bangladesh Bank",          sector:"Commercial Bank",    price:244,  chg:-1.8, vol:"380K",   open:248,  high:250,  low:242,  pe:12.5, marketCap:13400000000 },
-  { sym:"SRBL",    name:"Sunrise Bank Ltd.",              sector:"Commercial Bank",    price:158,  chg:0.6,  vol:"320K",   open:157,  high:160,  low:155,  pe:9.1,  marketCap:8700000000 },
-  { sym:"LBBL",    name:"Laxmi Sunrise Bank",             sector:"Commercial Bank",    price:204,  chg:2.0,  vol:"560K",   open:200,  high:207,  low:199,  pe:11.8, marketCap:11200000000 },
-  { sym:"CBL",     name:"Century Bank Ltd.",              sector:"Commercial Bank",    price:176,  chg:-0.5, vol:"410K",   open:177,  high:179,  low:175,  pe:10.4, marketCap:9700000000 },
-  { sym:"HBL",     name:"Himalayan Bank Ltd.",            sector:"Commercial Bank",    price:1188, chg:1.5,  vol:"290K",   open:1170, high:1195, low:1165, pe:16.2, marketCap:65400000000 },
-  { sym:"NIB",     name:"Nepal Investment Bank",          sector:"Commercial Bank",    price:262,  chg:-0.8, vol:"510K",   open:264,  high:266,  low:260,  pe:12.9, marketCap:14400000000 },
-  { sym:"NIMB",    name:"Nepal Investment Mega Bank",     sector:"Commercial Bank",    price:248,  chg:1.2,  vol:"680K",   open:245,  high:251,  low:244,  pe:13.1, marketCap:13600000000 },
-  { sym:"CITIZENS",name:"Citizens Bank Int'l",            sector:"Commercial Bank",    price:192,  chg:-1.0, vol:"440K",   open:194,  high:196,  low:190,  pe:10.6, marketCap:10600000000 },
-  { sym:"MNBBL",   name:"Muktinath Bikas Bank",           sector:"Dev. Bank",          price:312,  chg:2.8,  vol:"380K",   open:304,  high:318,  low:302,  pe:14.5, marketCap:17200000000 },
-  { sym:"JBBL",    name:"Jyoti Bikas Bank Ltd.",          sector:"Dev. Bank",          price:286,  chg:1.4,  vol:"260K",   open:282,  high:290,  low:280,  pe:13.2, marketCap:15700000000 },
-  { sym:"SHINE",   name:"Shine Resunga Dev. Bank",        sector:"Dev. Bank",          price:368,  chg:3.1,  vol:"190K",   open:358,  high:372,  low:355,  pe:15.8, marketCap:20200000000 },
-  { sym:"SADBL",   name:"Sahara Dev. Bank",               sector:"Dev. Bank",          price:214,  chg:-0.9, vol:"155K",   open:216,  high:218,  low:212,  pe:11.4, marketCap:11800000000 },
-  { sym:"NABBC",   name:"Narayani Dev. Bank",             sector:"Dev. Bank",          price:198,  chg:1.5,  vol:"142K",   open:195,  high:201,  low:194,  pe:10.9, marketCap:10900000000 },
-  { sym:"BPCL",    name:"Butwal Power Company",           sector:"Hydropower",         price:432,  chg:1.8,  vol:"680K",   open:425,  high:436,  low:422,  pe:22.4, marketCap:23800000000 },
-  { sym:"NHPC",    name:"Nepal Hydro Power",              sector:"Hydropower",         price:78,   chg:2.6,  vol:"2.4M",   open:76,   high:80,   low:75,   pe:16.8, marketCap:6200000000 },
-  { sym:"RURU",    name:"Ruru Hydropower",                sector:"Hydropower",         price:156,  chg:-1.3, vol:"890K",   open:158,  high:160,  low:154,  pe:18.5, marketCap:8600000000 },
-  { sym:"DORDI",   name:"Dordi Khola Hydropower",         sector:"Hydropower",         price:194,  chg:4.2,  vol:"1.1M",   open:186,  high:198,  low:184,  pe:21.2, marketCap:10700000000 },
-  { sym:"API",     name:"Api Power Company",              sector:"Hydropower",         price:302,  chg:2.1,  vol:"760K",   open:296,  high:306,  low:294,  pe:19.8, marketCap:16600000000 },
-  { sym:"AKPL",    name:"Arghakhanchi Power",             sector:"Hydropower",         price:248,  chg:-0.4, vol:"540K",   open:249,  high:252,  low:246,  pe:17.6, marketCap:13600000000 },
-  { sym:"BARUN",   name:"Barun Hydropower",               sector:"Hydropower",         price:418,  chg:3.5,  vol:"420K",   open:404,  high:422,  low:401,  pe:24.1, marketCap:23000000000 },
-  { sym:"CHCL",    name:"Chilime Hydropower",             sector:"Hydropower",         price:572,  chg:1.2,  vol:"360K",   open:565,  high:578,  low:562,  pe:26.4, marketCap:31500000000 },
-  { sym:"GHL",     name:"Gandaki Hydropower",             sector:"Hydropower",         price:188,  chg:-2.1, vol:"680K",   open:192,  high:194,  low:186,  pe:15.9, marketCap:10300000000 },
-  { sym:"HDHPC",   name:"Himalayan Distillery",           sector:"Hydropower",         price:264,  chg:0.8,  vol:"490K",   open:262,  high:267,  low:260,  pe:18.3, marketCap:14500000000 },
-  { sym:"KBSH",    name:"Kabeli Bhimti Hydro",            sector:"Hydropower",         price:142,  chg:1.4,  vol:"880K",   open:140,  high:144,  low:139,  pe:14.7, marketCap:7800000000 },
-  { sym:"MHNL",    name:"Manang Marsyangdi Hydro",        sector:"Hydropower",         price:226,  chg:2.9,  vol:"610K",   open:220,  high:229,  low:218,  pe:20.1, marketCap:12400000000 },
-  { sym:"NGPL",    name:"Nepal Ganga Hydro",              sector:"Hydropower",         price:112,  chg:-1.8, vol:"1.2M",   open:114,  high:115,  low:110,  pe:13.4, marketCap:6200000000 },
-  { sym:"SJCL",    name:"Solu Jal Hydro",                 sector:"Hydropower",         price:178,  chg:3.7,  vol:"740K",   open:172,  high:180,  low:170,  pe:19.6, marketCap:9800000000 },
-  { sym:"TPC",     name:"Trishuli Jal Bidyut",            sector:"Hydropower",         price:134,  chg:0.9,  vol:"960K",   open:133,  high:136,  low:131,  pe:15.2, marketCap:7400000000 },
-  { sym:"UMHL",    name:"United Modi Hydro",              sector:"Hydropower",         price:296,  chg:-1.5, vol:"420K",   open:300,  high:302,  low:293,  pe:21.7, marketCap:16300000000 },
-  { sym:"ICFC",    name:"ICFC Finance Ltd.",              sector:"Finance",            price:408,  chg:2.6,  vol:"280K",   open:398,  high:412,  low:395,  pe:14.8, marketCap:22400000000 },
-  { sym:"GUFL",    name:"Goodwill Finance",               sector:"Finance",            price:186,  chg:-1.1, vol:"190K",   open:188,  high:190,  low:184,  pe:10.2, marketCap:10200000000 },
-  { sym:"MFIL",    name:"Manjushree Finance",             sector:"Finance",            price:524,  chg:3.8,  vol:"145K",   open:505,  high:528,  low:502,  pe:17.6, marketCap:28800000000 },
-  { sym:"SIFC",    name:"Siddhartha Finance",             sector:"Finance",            price:642,  chg:1.5,  vol:"98K",    open:633,  high:648,  low:630,  pe:19.2, marketCap:35300000000 },
-  { sym:"UFL",     name:"United Finance Ltd.",            sector:"Finance",            price:218,  chg:-0.9, vol:"220K",   open:220,  high:222,  low:216,  pe:11.8, marketCap:12000000000 },
-  { sym:"BFC",     name:"Best Finance Company",           sector:"Finance",            price:156,  chg:1.3,  vol:"168K",   open:154,  high:158,  low:153,  pe:9.4,  marketCap:8600000000 },
-  { sym:"CFL",     name:"Capital Finance Ltd.",           sector:"Finance",            price:176,  chg:-2.2, vol:"142K",   open:180,  high:181,  low:174,  pe:10.1, marketCap:9700000000 },
-  { sym:"SFCL",    name:"Samriddhi Finance",              sector:"Finance",            price:192,  chg:0.5,  vol:"125K",   open:191,  high:194,  low:190,  pe:10.8, marketCap:10600000000 },
-  { sym:"NLIC",    name:"National Life Insurance",        sector:"Life Insurance",     price:1580, chg:1.2,  vol:"185K",   open:1561, high:1588, low:1555, pe:28.4, marketCap:86900000000 },
-  { sym:"LICN",    name:"Life Insurance Corp. Nepal",     sector:"Life Insurance",     price:2840, chg:0.8,  vol:"72K",    open:2817, high:2852, low:2810, pe:32.1, marketCap:156200000000 },
-  { sym:"NLICL",   name:"Nepal Life Insurance",           sector:"Life Insurance",     price:1124, chg:2.4,  vol:"142K",   open:1098, high:1130, low:1094, pe:25.6, marketCap:61800000000 },
-  { sym:"ALICL",   name:"Asian Life Insurance",           sector:"Life Insurance",     price:644,  chg:1.9,  vol:"210K",   open:632,  high:648,  low:629,  pe:22.8, marketCap:35400000000 },
-  { sym:"SJLIC",   name:"Surya Jyoti Life Insurance",     sector:"Life Insurance",     price:532,  chg:-0.6, vol:"165K",   open:535,  high:538,  low:529,  pe:20.4, marketCap:29260000000 },
-  { sym:"NICL",    name:"Nepal Insurance Company",        sector:"Non-Life Insurance", price:2188, chg:0.4,  vol:"58K",    open:2179, high:2198, low:2172, pe:30.2, marketCap:120340000000 },
-  { sym:"PLIC",    name:"Premier Insurance Ltd.",         sector:"Non-Life Insurance", price:744,  chg:-1.2, vol:"98K",    open:753,  high:756,  low:740,  pe:18.6, marketCap:40900000000 },
-  { sym:"HGI",     name:"Himalayan General Insurance",    sector:"Non-Life Insurance", price:688,  chg:2.8,  vol:"120K",   open:670,  high:694,  low:667,  pe:19.4, marketCap:37800000000 },
-  { sym:"IGI",     name:"IME General Insurance",          sector:"Non-Life Insurance", price:558,  chg:1.5,  vol:"88K",    open:550,  high:562,  low:547,  pe:17.2, marketCap:30690000000 },
-  { sym:"SGIC",    name:"Sagarmatha Insurance",           sector:"Non-Life Insurance", price:418,  chg:-0.8, vol:"75K",    open:421,  high:424,  low:416,  pe:15.8, marketCap:22990000000 },
-  { sym:"SICL",    name:"Siddhartha Insurance",           sector:"Non-Life Insurance", price:386,  chg:1.0,  vol:"65K",    open:382,  high:390,  low:380,  pe:14.9, marketCap:21230000000 },
-  { sym:"CBBL",    name:"Chhimek Bikas Bank",             sector:"Microfinance",       price:1648, chg:2.2,  vol:"220K",   open:1613, high:1658, low:1608, pe:22.4, marketCap:90600000000 },
-  { sym:"NESDO",   name:"Nesdo Merchant Banking",         sector:"Microfinance",       price:2440, chg:1.8,  vol:"88K",    open:2397, high:2455, low:2392, pe:26.8, marketCap:134200000000 },
-  { sym:"NICSEAR", name:"NIC ASIA Capital",               sector:"Microfinance",       price:1812, chg:3.4,  vol:"145K",   open:1752, high:1824, low:1748, pe:24.1, marketCap:99660000000 },
-  { sym:"SMFBS",   name:"Sana Kisan Bikas Bank",          sector:"Microfinance",       price:1282, chg:-1.4, vol:"180K",   open:1300, high:1304, low:1278, pe:20.6, marketCap:70500000000 },
-  { sym:"SKBBL",   name:"Saptakoshi Laghubitta",          sector:"Microfinance",       price:2620, chg:2.6,  vol:"62K",    open:2553, high:2635, low:2548, pe:28.2, marketCap:144100000000 },
-  { sym:"FOWAD",   name:"Forward Microfinance",           sector:"Microfinance",       price:1488, chg:1.2,  vol:"98K",    open:1470, high:1496, low:1466, pe:21.8, marketCap:81800000000 },
-  { sym:"MLBL",    name:"Mahila Laghubitta",              sector:"Microfinance",       price:3150, chg:0.8,  vol:"42K",    open:3125, high:3165, low:3118, pe:32.4, marketCap:173250000000 },
-  { sym:"RSDC",    name:"Rastriya Sana Kisan Dev. Bank",  sector:"Microfinance",       price:888,  chg:-0.5, vol:"135K",   open:892,  high:896,  low:884,  pe:18.2, marketCap:48840000000 },
-  { sym:"NIBL",    name:"NIBL Ace Capital",               sector:"Investment",         price:18,   chg:0.0,  vol:"4.2M",   open:18,   high:18,   low:17,   pe:12.0, marketCap:990000000 },
-  { sym:"NMB50",   name:"NMB Sulav Fund",                 sector:"Mutual Fund",        price:12,   chg:0.0,  vol:"6.8M",   open:12,   high:12,   low:11,   pe:0.0,  marketCap:660000000 },
-  { sym:"SEOS",    name:"Siddhartha Equity Schemes",      sector:"Mutual Fund",        price:14,   chg:0.0,  vol:"3.1M",   open:14,   high:14,   low:13,   pe:0.0,  marketCap:770000000 },
-  { sym:"NMBSF1",  name:"NMB Smart Fund",                 sector:"Mutual Fund",        price:16,   chg:0.0,  vol:"2.4M",   open:16,   high:16,   low:15,   pe:0.0,  marketCap:880000000 },
-  { sym:"SEF",     name:"Siddhartha Equity Fund",         sector:"Mutual Fund",        price:15,   chg:0.0,  vol:"2.8M",   open:15,   high:15,   low:14,   pe:0.0,  marketCap:825000000 },
-  { sym:"SHL",     name:"Soaltee Hotel Ltd.",             sector:"Hotels",             price:558,  chg:0.9,  vol:"142K",   open:553,  high:562,  low:550,  pe:35.2, marketCap:30690000000 },
-  { sym:"UNL",     name:"Unilever Nepal Ltd.",            sector:"Manufacturing",      price:16800,chg:0.5,  vol:"12K",    open:16716,high:16848,low:16700,pe:42.8, marketCap:924000000000 },
-  { sym:"HTSL",    name:"Himalayan Tea Ltd.",             sector:"Manufacturing",      price:224,  chg:1.8,  vol:"88K",    open:220,  high:226,  low:218,  pe:18.6, marketCap:12320000000 },
-  { sym:"BSML",    name:"Bishal Bazaar Ltd.",             sector:"Manufacturing",      price:348,  chg:-0.6, vol:"52K",    open:350,  high:354,  low:346,  pe:14.2, marketCap:19140000000 },
-  { sym:"SHIVAM",  name:"Shivam Cement Ltd.",             sector:"Manufacturing",      price:224,  chg:2.8,  vol:"620K",   open:218,  high:228,  low:216,  pe:16.4, marketCap:12320000000 },
-  { sym:"HDL",     name:"Himalayan Distillery",           sector:"Manufacturing",      price:1250, chg:1.6,  vol:"38K",    open:1230, high:1258, low:1226, pe:24.6, marketCap:68750000000 },
-  { sym:"NRN",     name:"NRN Infrastructure Dev.",        sector:"Infrastructure",     price:96,   chg:3.2,  vol:"1.8M",   open:93,   high:98,   low:92,   pe:28.4, marketCap:5280000000 },
-  { sym:"MERO",    name:"Mero Microfinance Bank",         sector:"Microfinance",       price:1540, chg:1.4,  vol:"76K",    open:1519, high:1548, low:1515, pe:22.2, marketCap:84700000000 },
-  { sym:"NRBC",    name:"NRB Commercial Bank",            sector:"Commercial Bank",    price:242,  chg:-1.6, vol:"345K",   open:246,  high:248,  low:240,  pe:12.4, marketCap:13310000000 },
-  { sym:"RRBL",    name:"Rastriya Rupantaran Bank",       sector:"Dev. Bank",          price:162,  chg:0.6,  vol:"280K",   open:161,  high:164,  low:159,  pe:9.8,  marketCap:8910000000 },
-  { sym:"LBBL2",   name:"Laxmi Sunrise Bank B",          sector:"Dev. Bank",          price:198,  chg:1.0,  vol:"210K",   open:196,  high:200,  low:195,  pe:10.4, marketCap:10890000000 },
-  { sym:"EDBL",    name:"Excel Dev. Bank",                sector:"Dev. Bank",          price:244,  chg:-2.4, vol:"165K",   open:250,  high:252,  low:242,  pe:11.8, marketCap:13420000000 },
-  { sym:"SAPDBL",  name:"Saptakoshi Dev. Bank",           sector:"Dev. Bank",          price:286,  chg:1.8,  vol:"128K",   open:281,  high:290,  low:279,  pe:13.5, marketCap:15730000000 },
-  { sym:"GRDBL",   name:"Garima Bikas Bank",              sector:"Dev. Bank",          price:318,  chg:2.5,  vol:"188K",   open:310,  high:322,  low:308,  pe:14.8, marketCap:17490000000 },
-  { sym:"GILB",    name:"Gandaki Bikas Bank",             sector:"Dev. Bank",          price:274,  chg:-0.7, vol:"145K",   open:276,  high:278,  low:272,  pe:12.9, marketCap:15070000000 },
-  { sym:"KMBL",    name:"Kailash Bikas Bank",             sector:"Dev. Bank",          price:232,  chg:1.2,  vol:"118K",   open:229,  high:235,  low:227,  pe:11.4, marketCap:12760000000 },
-  { sym:"ACLBSL",  name:"Aarambha Chautari Laghubitta",  sector:"Microfinance",       price:2150, chg:3.1,  vol:"48K",    open:2086, high:2165, low:2082, pe:26.0, marketCap:118250000000 },
-  { sym:"NIBLPF",  name:"NIBL Pragati Fund",              sector:"Mutual Fund",        price:13,   chg:0.0,  vol:"5.2M",   open:13,   high:13,   low:12,   pe:0.0,  marketCap:715000000 },
-  { sym:"NABILB",  name:"Nabil Balanced Fund",            sector:"Mutual Fund",        price:17,   chg:0.0,  vol:"3.8M",   open:17,   high:17,   low:16,   pe:0.0,  marketCap:935000000 },
+  { sym: "NABIL", name: "Nabil Bank Ltd.", sector: "Commercial Bank", price: 1432, chg: 2.4, vol: "1.2M", open: 1400, high: 1445, low: 1398, pe: 18.4, marketCap: 85200000000 },
+  { sym: "NICA", name: "NIC Asia Bank Ltd.", sector: "Commercial Bank", price: 762, chg: -0.8, vol: "980K", open: 770, high: 775, low: 758, pe: 14.2, marketCap: 42100000000 },
+  { sym: "NTC", name: "Nepal Telecom", sector: "Telecom", price: 858, chg: 1.1, vol: "540K", open: 848, high: 862, low: 845, pe: 22.1, marketCap: 78300000000 },
+  { sym: "HIDCL", name: "HIDCL", sector: "Hydropower", price: 224, chg: 3.2, vol: "2.1M", open: 217, high: 228, low: 215, pe: 28.5, marketCap: 18600000000 },
+  { sym: "PRVU", name: "Prabhu Bank Ltd.", sector: "Commercial Bank", price: 412, chg: -1.4, vol: "730K", open: 418, high: 422, low: 409, pe: 12.8, marketCap: 22400000000 },
+  { sym: "UPPER", name: "Upper Tamakoshi Hydropower", sector: "Hydropower", price: 334, chg: 0.6, vol: "1.5M", open: 332, high: 338, low: 330, pe: 19.2, marketCap: 15200000000 },
+  { sym: "SHIVM", name: "Shiva Shrestha Finance", sector: "Finance", price: 1102, chg: 4.1, vol: "320K", open: 1060, high: 1108, low: 1055, pe: 31.0, marketCap: 18500000000 },
+  { sym: "SCB", name: "Standard Chartered Bank", sector: "Commercial Bank", price: 3100, chg: -0.3, vol: "210K", open: 3109, high: 3120, low: 3095, pe: 20.6, marketCap: 186000000000 },
+  { sym: "SANIMA", name: "Sanima Bank Ltd.", sector: "Commercial Bank", price: 328, chg: 1.8, vol: "890K", open: 322, high: 332, low: 320, pe: 13.5, marketCap: 18500000000 },
+  { sym: "BOKL", name: "Bank of Kathmandu", sector: "Commercial Bank", price: 246, chg: -2.1, vol: "650K", open: 251, high: 253, low: 244, pe: 11.9, marketCap: 13500000000 },
+  { sym: "EBL", name: "Everest Bank Ltd.", sector: "Commercial Bank", price: 1680, chg: 0.9, vol: "440K", open: 1665, high: 1688, low: 1660, pe: 17.8, marketCap: 75200000000 },
+  { sym: "MBL", name: "Machhapuchchhre Bank Ltd.", sector: "Commercial Bank", price: 196, chg: -0.4, vol: "1.1M", open: 197, high: 199, low: 194, pe: 10.2, marketCap: 10800000000 },
+  { sym: "ADBL", name: "Agricultural Dev. Bank Ltd.", sector: "Commercial Bank", price: 388, chg: 2.2, vol: "770K", open: 380, high: 392, low: 378, pe: 15.4, marketCap: 21400000000 },
+  { sym: "GBIME", name: "Global IME Bank Ltd.", sector: "Commercial Bank", price: 268, chg: -1.0, vol: "1.4M", open: 271, high: 274, low: 265, pe: 12.1, marketCap: 14800000000 },
+  { sym: "KBL", name: "Kumari Bank Ltd.", sector: "Commercial Bank", price: 202, chg: 0.5, vol: "590K", open: 201, high: 205, low: 200, pe: 10.8, marketCap: 11100000000 },
+  { sym: "SBL", name: "Sunrise Bank Ltd.", sector: "Commercial Bank", price: 168, chg: -0.6, vol: "480K", open: 169, high: 171, low: 167, pe: 9.8, marketCap: 9200000000 },
+  { sym: "PCBL", name: "Prime Commercial Bank", sector: "Commercial Bank", price: 188, chg: 1.1, vol: "620K", open: 186, high: 190, low: 185, pe: 11.2, marketCap: 10300000000 },
+  { sym: "NBB", name: "Nepal Bangladesh Bank", sector: "Commercial Bank", price: 244, chg: -1.8, vol: "380K", open: 248, high: 250, low: 242, pe: 12.5, marketCap: 13400000000 },
+  { sym: "SRBL", name: "Sunrise Bank Ltd.", sector: "Commercial Bank", price: 158, chg: 0.6, vol: "320K", open: 157, high: 160, low: 155, pe: 9.1, marketCap: 8700000000 },
+  { sym: "LBBL", name: "Laxmi Sunrise Bank", sector: "Commercial Bank", price: 204, chg: 2.0, vol: "560K", open: 200, high: 207, low: 199, pe: 11.8, marketCap: 11200000000 },
+  { sym: "CBL", name: "Century Bank Ltd.", sector: "Commercial Bank", price: 176, chg: -0.5, vol: "410K", open: 177, high: 179, low: 175, pe: 10.4, marketCap: 9700000000 },
+  { sym: "HBL", name: "Himalayan Bank Ltd.", sector: "Commercial Bank", price: 1188, chg: 1.5, vol: "290K", open: 1170, high: 1195, low: 1165, pe: 16.2, marketCap: 65400000000 },
+  { sym: "NIB", name: "Nepal Investment Bank", sector: "Commercial Bank", price: 262, chg: -0.8, vol: "510K", open: 264, high: 266, low: 260, pe: 12.9, marketCap: 14400000000 },
+  { sym: "NIMB", name: "Nepal Investment Mega Bank", sector: "Commercial Bank", price: 248, chg: 1.2, vol: "680K", open: 245, high: 251, low: 244, pe: 13.1, marketCap: 13600000000 },
+  { sym: "CITIZENS", name: "Citizens Bank Int'l", sector: "Commercial Bank", price: 192, chg: -1.0, vol: "440K", open: 194, high: 196, low: 190, pe: 10.6, marketCap: 10600000000 },
+  { sym: "MNBBL", name: "Muktinath Bikas Bank", sector: "Dev. Bank", price: 312, chg: 2.8, vol: "380K", open: 304, high: 318, low: 302, pe: 14.5, marketCap: 17200000000 },
+  { sym: "JBBL", name: "Jyoti Bikas Bank Ltd.", sector: "Dev. Bank", price: 286, chg: 1.4, vol: "260K", open: 282, high: 290, low: 280, pe: 13.2, marketCap: 15700000000 },
+  { sym: "SHINE", name: "Shine Resunga Dev. Bank", sector: "Dev. Bank", price: 368, chg: 3.1, vol: "190K", open: 358, high: 372, low: 355, pe: 15.8, marketCap: 20200000000 },
+  { sym: "SADBL", name: "Sahara Dev. Bank", sector: "Dev. Bank", price: 214, chg: -0.9, vol: "155K", open: 216, high: 218, low: 212, pe: 11.4, marketCap: 11800000000 },
+  { sym: "NABBC", name: "Narayani Dev. Bank", sector: "Dev. Bank", price: 198, chg: 1.5, vol: "142K", open: 195, high: 201, low: 194, pe: 10.9, marketCap: 10900000000 },
+  { sym: "BPCL", name: "Butwal Power Company", sector: "Hydropower", price: 432, chg: 1.8, vol: "680K", open: 425, high: 436, low: 422, pe: 22.4, marketCap: 23800000000 },
+  { sym: "NHPC", name: "Nepal Hydro Power", sector: "Hydropower", price: 78, chg: 2.6, vol: "2.4M", open: 76, high: 80, low: 75, pe: 16.8, marketCap: 6200000000 },
+  { sym: "RURU", name: "Ruru Hydropower", sector: "Hydropower", price: 156, chg: -1.3, vol: "890K", open: 158, high: 160, low: 154, pe: 18.5, marketCap: 8600000000 },
+  { sym: "DORDI", name: "Dordi Khola Hydropower", sector: "Hydropower", price: 194, chg: 4.2, vol: "1.1M", open: 186, high: 198, low: 184, pe: 21.2, marketCap: 10700000000 },
+  { sym: "API", name: "Api Power Company", sector: "Hydropower", price: 302, chg: 2.1, vol: "760K", open: 296, high: 306, low: 294, pe: 19.8, marketCap: 16600000000 },
+  { sym: "AKPL", name: "Arghakhanchi Power", sector: "Hydropower", price: 248, chg: -0.4, vol: "540K", open: 249, high: 252, low: 246, pe: 17.6, marketCap: 13600000000 },
+  { sym: "BARUN", name: "Barun Hydropower", sector: "Hydropower", price: 418, chg: 3.5, vol: "420K", open: 404, high: 422, low: 401, pe: 24.1, marketCap: 23000000000 },
+  { sym: "CHCL", name: "Chilime Hydropower", sector: "Hydropower", price: 572, chg: 1.2, vol: "360K", open: 565, high: 578, low: 562, pe: 26.4, marketCap: 31500000000 },
+  { sym: "GHL", name: "Gandaki Hydropower", sector: "Hydropower", price: 188, chg: -2.1, vol: "680K", open: 192, high: 194, low: 186, pe: 15.9, marketCap: 10300000000 },
+  { sym: "HDHPC", name: "Himalayan Distillery", sector: "Hydropower", price: 264, chg: 0.8, vol: "490K", open: 262, high: 267, low: 260, pe: 18.3, marketCap: 14500000000 },
+  { sym: "KBSH", name: "Kabeli Bhimti Hydro", sector: "Hydropower", price: 142, chg: 1.4, vol: "880K", open: 140, high: 144, low: 139, pe: 14.7, marketCap: 7800000000 },
+  { sym: "MHNL", name: "Manang Marsyangdi Hydro", sector: "Hydropower", price: 226, chg: 2.9, vol: "610K", open: 220, high: 229, low: 218, pe: 20.1, marketCap: 12400000000 },
+  { sym: "NGPL", name: "Nepal Ganga Hydro", sector: "Hydropower", price: 112, chg: -1.8, vol: "1.2M", open: 114, high: 115, low: 110, pe: 13.4, marketCap: 6200000000 },
+  { sym: "SJCL", name: "Solu Jal Hydro", sector: "Hydropower", price: 178, chg: 3.7, vol: "740K", open: 172, high: 180, low: 170, pe: 19.6, marketCap: 9800000000 },
+  { sym: "TPC", name: "Trishuli Jal Bidyut", sector: "Hydropower", price: 134, chg: 0.9, vol: "960K", open: 133, high: 136, low: 131, pe: 15.2, marketCap: 7400000000 },
+  { sym: "UMHL", name: "United Modi Hydro", sector: "Hydropower", price: 296, chg: -1.5, vol: "420K", open: 300, high: 302, low: 293, pe: 21.7, marketCap: 16300000000 },
+  { sym: "ICFC", name: "ICFC Finance Ltd.", sector: "Finance", price: 408, chg: 2.6, vol: "280K", open: 398, high: 412, low: 395, pe: 14.8, marketCap: 22400000000 },
+  { sym: "GUFL", name: "Goodwill Finance", sector: "Finance", price: 186, chg: -1.1, vol: "190K", open: 188, high: 190, low: 184, pe: 10.2, marketCap: 10200000000 },
+  { sym: "MFIL", name: "Manjushree Finance", sector: "Finance", price: 524, chg: 3.8, vol: "145K", open: 505, high: 528, low: 502, pe: 17.6, marketCap: 28800000000 },
+  { sym: "SIFC", name: "Siddhartha Finance", sector: "Finance", price: 642, chg: 1.5, vol: "98K", open: 633, high: 648, low: 630, pe: 19.2, marketCap: 35300000000 },
+  { sym: "UFL", name: "United Finance Ltd.", sector: "Finance", price: 218, chg: -0.9, vol: "220K", open: 220, high: 222, low: 216, pe: 11.8, marketCap: 12000000000 },
+  { sym: "BFC", name: "Best Finance Company", sector: "Finance", price: 156, chg: 1.3, vol: "168K", open: 154, high: 158, low: 153, pe: 9.4, marketCap: 8600000000 },
+  { sym: "CFL", name: "Capital Finance Ltd.", sector: "Finance", price: 176, chg: -2.2, vol: "142K", open: 180, high: 181, low: 174, pe: 10.1, marketCap: 9700000000 },
+  { sym: "SFCL", name: "Samriddhi Finance", sector: "Finance", price: 192, chg: 0.5, vol: "125K", open: 191, high: 194, low: 190, pe: 10.8, marketCap: 10600000000 },
+  { sym: "NLIC", name: "National Life Insurance", sector: "Life Insurance", price: 1580, chg: 1.2, vol: "185K", open: 1561, high: 1588, low: 1555, pe: 28.4, marketCap: 86900000000 },
+  { sym: "LICN", name: "Life Insurance Corp. Nepal", sector: "Life Insurance", price: 2840, chg: 0.8, vol: "72K", open: 2817, high: 2852, low: 2810, pe: 32.1, marketCap: 156200000000 },
+  { sym: "NLICL", name: "Nepal Life Insurance", sector: "Life Insurance", price: 1124, chg: 2.4, vol: "142K", open: 1098, high: 1130, low: 1094, pe: 25.6, marketCap: 61800000000 },
+  { sym: "ALICL", name: "Asian Life Insurance", sector: "Life Insurance", price: 644, chg: 1.9, vol: "210K", open: 632, high: 648, low: 629, pe: 22.8, marketCap: 35400000000 },
+  { sym: "SJLIC", name: "Surya Jyoti Life Insurance", sector: "Life Insurance", price: 532, chg: -0.6, vol: "165K", open: 535, high: 538, low: 529, pe: 20.4, marketCap: 29260000000 },
+  { sym: "NICL", name: "Nepal Insurance Company", sector: "Non-Life Insurance", price: 2188, chg: 0.4, vol: "58K", open: 2179, high: 2198, low: 2172, pe: 30.2, marketCap: 120340000000 },
+  { sym: "PLIC", name: "Premier Insurance Ltd.", sector: "Non-Life Insurance", price: 744, chg: -1.2, vol: "98K", open: 753, high: 756, low: 740, pe: 18.6, marketCap: 40900000000 },
+  { sym: "HGI", name: "Himalayan General Insurance", sector: "Non-Life Insurance", price: 688, chg: 2.8, vol: "120K", open: 670, high: 694, low: 667, pe: 19.4, marketCap: 37800000000 },
+  { sym: "IGI", name: "IME General Insurance", sector: "Non-Life Insurance", price: 558, chg: 1.5, vol: "88K", open: 550, high: 562, low: 547, pe: 17.2, marketCap: 30690000000 },
+  { sym: "SGIC", name: "Sagarmatha Insurance", sector: "Non-Life Insurance", price: 418, chg: -0.8, vol: "75K", open: 421, high: 424, low: 416, pe: 15.8, marketCap: 22990000000 },
+  { sym: "SICL", name: "Siddhartha Insurance", sector: "Non-Life Insurance", price: 386, chg: 1.0, vol: "65K", open: 382, high: 390, low: 380, pe: 14.9, marketCap: 21230000000 },
+  { sym: "CBBL", name: "Chhimek Bikas Bank", sector: "Microfinance", price: 1648, chg: 2.2, vol: "220K", open: 1613, high: 1658, low: 1608, pe: 22.4, marketCap: 90600000000 },
+  { sym: "NESDO", name: "Nesdo Merchant Banking", sector: "Microfinance", price: 2440, chg: 1.8, vol: "88K", open: 2397, high: 2455, low: 2392, pe: 26.8, marketCap: 134200000000 },
+  { sym: "NICSEAR", name: "NIC ASIA Capital", sector: "Microfinance", price: 1812, chg: 3.4, vol: "145K", open: 1752, high: 1824, low: 1748, pe: 24.1, marketCap: 99660000000 },
+  { sym: "SMFBS", name: "Sana Kisan Bikas Bank", sector: "Microfinance", price: 1282, chg: -1.4, vol: "180K", open: 1300, high: 1304, low: 1278, pe: 20.6, marketCap: 70500000000 },
+  { sym: "SKBBL", name: "Saptakoshi Laghubitta", sector: "Microfinance", price: 2620, chg: 2.6, vol: "62K", open: 2553, high: 2635, low: 2548, pe: 28.2, marketCap: 144100000000 },
+  { sym: "FOWAD", name: "Forward Microfinance", sector: "Microfinance", price: 1488, chg: 1.2, vol: "98K", open: 1470, high: 1496, low: 1466, pe: 21.8, marketCap: 81800000000 },
+  { sym: "MLBL", name: "Mahila Laghubitta", sector: "Microfinance", price: 3150, chg: 0.8, vol: "42K", open: 3125, high: 3165, low: 3118, pe: 32.4, marketCap: 173250000000 },
+  { sym: "RSDC", name: "Rastriya Sana Kisan Dev. Bank", sector: "Microfinance", price: 888, chg: -0.5, vol: "135K", open: 892, high: 896, low: 884, pe: 18.2, marketCap: 48840000000 },
+  { sym: "NIBL", name: "NIBL Ace Capital", sector: "Investment", price: 18, chg: 0.0, vol: "4.2M", open: 18, high: 18, low: 17, pe: 12.0, marketCap: 990000000 },
+  { sym: "NMB50", name: "NMB Sulav Fund", sector: "Mutual Fund", price: 12, chg: 0.0, vol: "6.8M", open: 12, high: 12, low: 11, pe: 0.0, marketCap: 660000000 },
+  { sym: "SEOS", name: "Siddhartha Equity Schemes", sector: "Mutual Fund", price: 14, chg: 0.0, vol: "3.1M", open: 14, high: 14, low: 13, pe: 0.0, marketCap: 770000000 },
+  { sym: "NMBSF1", name: "NMB Smart Fund", sector: "Mutual Fund", price: 16, chg: 0.0, vol: "2.4M", open: 16, high: 16, low: 15, pe: 0.0, marketCap: 880000000 },
+  { sym: "SEF", name: "Siddhartha Equity Fund", sector: "Mutual Fund", price: 15, chg: 0.0, vol: "2.8M", open: 15, high: 15, low: 14, pe: 0.0, marketCap: 825000000 },
+  { sym: "SHL", name: "Soaltee Hotel Ltd.", sector: "Hotels", price: 558, chg: 0.9, vol: "142K", open: 553, high: 562, low: 550, pe: 35.2, marketCap: 30690000000 },
+  { sym: "UNL", name: "Unilever Nepal Ltd.", sector: "Manufacturing", price: 16800, chg: 0.5, vol: "12K", open: 16716, high: 16848, low: 16700, pe: 42.8, marketCap: 924000000000 },
+  { sym: "HTSL", name: "Himalayan Tea Ltd.", sector: "Manufacturing", price: 224, chg: 1.8, vol: "88K", open: 220, high: 226, low: 218, pe: 18.6, marketCap: 12320000000 },
+  { sym: "BSML", name: "Bishal Bazaar Ltd.", sector: "Manufacturing", price: 348, chg: -0.6, vol: "52K", open: 350, high: 354, low: 346, pe: 14.2, marketCap: 19140000000 },
+  { sym: "SHIVAM", name: "Shivam Cement Ltd.", sector: "Manufacturing", price: 224, chg: 2.8, vol: "620K", open: 218, high: 228, low: 216, pe: 16.4, marketCap: 12320000000 },
+  { sym: "HDL", name: "Himalayan Distillery", sector: "Manufacturing", price: 1250, chg: 1.6, vol: "38K", open: 1230, high: 1258, low: 1226, pe: 24.6, marketCap: 68750000000 },
+  { sym: "NRN", name: "NRN Infrastructure Dev.", sector: "Infrastructure", price: 96, chg: 3.2, vol: "1.8M", open: 93, high: 98, low: 92, pe: 28.4, marketCap: 5280000000 },
+  { sym: "MERO", name: "Mero Microfinance Bank", sector: "Microfinance", price: 1540, chg: 1.4, vol: "76K", open: 1519, high: 1548, low: 1515, pe: 22.2, marketCap: 84700000000 },
+  { sym: "NRBC", name: "NRB Commercial Bank", sector: "Commercial Bank", price: 242, chg: -1.6, vol: "345K", open: 246, high: 248, low: 240, pe: 12.4, marketCap: 13310000000 },
+  { sym: "RRBL", name: "Rastriya Rupantaran Bank", sector: "Dev. Bank", price: 162, chg: 0.6, vol: "280K", open: 161, high: 164, low: 159, pe: 9.8, marketCap: 8910000000 },
+  { sym: "LBBL2", name: "Laxmi Sunrise Bank B", sector: "Dev. Bank", price: 198, chg: 1.0, vol: "210K", open: 196, high: 200, low: 195, pe: 10.4, marketCap: 10890000000 },
+  { sym: "EDBL", name: "Excel Dev. Bank", sector: "Dev. Bank", price: 244, chg: -2.4, vol: "165K", open: 250, high: 252, low: 242, pe: 11.8, marketCap: 13420000000 },
+  { sym: "SAPDBL", name: "Saptakoshi Dev. Bank", sector: "Dev. Bank", price: 286, chg: 1.8, vol: "128K", open: 281, high: 290, low: 279, pe: 13.5, marketCap: 15730000000 },
+  { sym: "GRDBL", name: "Garima Bikas Bank", sector: "Dev. Bank", price: 318, chg: 2.5, vol: "188K", open: 310, high: 322, low: 308, pe: 14.8, marketCap: 17490000000 },
+  { sym: "GILB", name: "Gandaki Bikas Bank", sector: "Dev. Bank", price: 274, chg: -0.7, vol: "145K", open: 276, high: 278, low: 272, pe: 12.9, marketCap: 15070000000 },
+  { sym: "KMBL", name: "Kailash Bikas Bank", sector: "Dev. Bank", price: 232, chg: 1.2, vol: "118K", open: 229, high: 235, low: 227, pe: 11.4, marketCap: 12760000000 },
+  { sym: "ACLBSL", name: "Aarambha Chautari Laghubitta", sector: "Microfinance", price: 2150, chg: 3.1, vol: "48K", open: 2086, high: 2165, low: 2082, pe: 26.0, marketCap: 118250000000 },
+  { sym: "NIBLPF", name: "NIBL Pragati Fund", sector: "Mutual Fund", price: 13, chg: 0.0, vol: "5.2M", open: 13, high: 13, low: 12, pe: 0.0, marketCap: 715000000 },
+  { sym: "NABILB", name: "Nabil Balanced Fund", sector: "Mutual Fund", price: 17, chg: 0.0, vol: "3.8M", open: 17, high: 17, low: 16, pe: 0.0, marketCap: 935000000 },
 ];
 
 const SECTORS = ["All", ...Array.from(new Set(ALL_NEPSE.map(c => c.sector))).sort()];
 
 const MODELS = [
-  { id:"lstm", label:"LSTM",              icon:"🔁", tag:"Deep Learning", desc:"Best for sequential time-series data." },
-  { id:"gru",  label:"GRU",               icon:"⚡", tag:"Deep Learning", desc:"Faster variant of LSTM, less parameters." },
-  { id:"xgb",  label:"XGBoost",           icon:"🌲", tag:"Ensemble",      desc:"High accuracy on tabular features." },
-  { id:"rf",   label:"Random Forest",     icon:"🌳", tag:"Ensemble",      desc:"Robust, handles noisy market data." },
-  { id:"lr",   label:"Linear Regression", icon:"📐", tag:"Classical",     desc:"Fast interpretable baseline model." },
+  { id: "lstm", label: "LSTM", icon: "🔁", tag: "Deep Learning", desc: "Best for sequential time-series data." },
+  { id: "gru", label: "GRU", icon: "⚡", tag: "Deep Learning", desc: "Faster variant of LSTM, less parameters." },
+  { id: "xgb", label: "XGBoost", icon: "🌲", tag: "Ensemble", desc: "High accuracy on tabular features." },
+  { id: "rf", label: "Random Forest", icon: "🌳", tag: "Ensemble", desc: "Robust, handles noisy market data." },
+  { id: "lr", label: "Linear Regression", icon: "📐", tag: "Classical", desc: "Fast interpretable baseline model." },
 ];
 
 // ==================== TECHNICAL INDICATORS CALCULATIONS ====================
@@ -184,21 +184,26 @@ function generateHistoricalData(stockSym, basePrice, days = 90) {
   for (let i = 0; i < stockSym.length; i++) {
     seed += stockSym.charCodeAt(i);
   }
-  
+
   function seededRandom() {
     seed = (seed * 9301 + 49297) % 233280;
     return seed / 233280;
   }
-  
+
   let p = basePrice;
   const volatility = basePrice > 1000 ? 0.012 : basePrice > 200 ? 0.018 : 0.025;
   const prices = [];
-  
+
   for (let i = 0; i < days; i++) {
     const drift = (seededRandom() - 0.48) * volatility * p;
     p = +(p + drift + (seededRandom() - 0.5) * p * 0.008).toFixed(2);
     p = Math.max(p, basePrice * 0.6);
-    prices.push(p);
+    const d = new Date(2025, 0, 1);
+    d.setDate(d.getDate() + i);
+    prices.push({
+      date: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      close: p,
+    });
   }
   return prices;
 }
@@ -209,15 +214,15 @@ function generateVolumeData(stockSym, basePrice, days = 60) {
   for (let i = 0; i < stockSym.length; i++) {
     seed += stockSym.charCodeAt(i);
   }
-  
+
   function seededRandom() {
     seed = (seed * 9301 + 49297) % 233280;
     return seed / 233280;
   }
-  
+
   const baseVol = basePrice > 1000 ? 500000 : basePrice > 200 ? 800000 : 1200000;
   const volumeData = [];
-  
+
   for (let i = 0; i < days; i++) {
     const d = new Date(2025, 0, 1);
     d.setDate(d.getDate() + i);
@@ -225,7 +230,7 @@ function generateVolumeData(stockSym, basePrice, days = 60) {
     const weekendFactor = (dayOfWeek === 0 || dayOfWeek === 6) ? 0.7 : 1.0;
     const vol = Math.floor(baseVol * (0.6 + seededRandom() * 0.8) * weekendFactor);
     volumeData.push({
-      date: d.toLocaleDateString("en-US", { month:"short", day:"numeric" }),
+      date: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
       vol: vol,
     });
   }
@@ -248,8 +253,8 @@ function LiveClock() {
     const id = setInterval(() => setT(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-  const fmt = t.toLocaleTimeString("en-US", { hour12:false, hour:"2-digit", minute:"2-digit", second:"2-digit" });
-  const date = t.toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric" });
+  const fmt = t.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const date = t.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   return <span className="nb-clock">{date} {fmt} NPT</span>;
 }
 
@@ -257,12 +262,12 @@ function LiveClock() {
 function useLivePrices(initial) {
   const [prices, setPrices] = useState(() => {
     const m = {};
-    initial.forEach(c => { 
+    initial.forEach(c => {
       m[c.sym] = { price: c.price, chg: c.chg, flash: null, high: c.high, low: c.low, volume: parseInt(c.vol) * 1000 };
     });
     return m;
   });
-  
+
   const [nepseIndex, setNepseIndex] = useState(2341.18);
   const [nepseChange, setNepseChange] = useState(0);
 
@@ -270,13 +275,13 @@ function useLivePrices(initial) {
   const calculateNepseIndex = useCallback((currentPrices) => {
     let totalMarketCap = 0;
     let totalBaseMarketCap = 0;
-    
+
     initial.forEach(stock => {
       const currentPrice = currentPrices[stock.sym]?.price ?? stock.price;
       totalMarketCap += currentPrice * (stock.marketCap / stock.price);
       totalBaseMarketCap += stock.price * (stock.marketCap / stock.price);
     });
-    
+
     const index = (totalMarketCap / totalBaseMarketCap) * 2341.18;
     const change = ((index - 2341.18) / 2341.18) * 100;
     return { index: Math.round(index * 100) / 100, change: Math.round(change * 100) / 100 };
@@ -287,7 +292,7 @@ function useLivePrices(initial) {
       const next = { ...prev };
       const keys = Object.keys(next);
       const toUpdate = keys.sort(() => Math.random() - 0.5).slice(0, Math.floor(8 + Math.random() * 10));
-      
+
       toUpdate.forEach(sym => {
         const old = next[sym];
         const origStock = initial.find(c => c.sym === sym);
@@ -296,27 +301,27 @@ function useLivePrices(initial) {
         const newPrice = Math.max(1, +(old.price + move).toFixed(2));
         const newChg = +((newPrice - origStock.price) / origStock.price * 100).toFixed(2);
         const flash = newPrice > old.price ? "up" : newPrice < old.price ? "dn" : null;
-        
-        next[sym] = { 
+
+        next[sym] = {
           ...old,
-          price: newPrice, 
-          chg: newChg, 
+          price: newPrice,
+          chg: newChg,
           flash,
           high: Math.max(old.high, newPrice),
           low: Math.min(old.low, newPrice),
           volume: old.volume + Math.floor(Math.random() * 50000)
         };
       });
-      
+
       keys.filter(k => !toUpdate.includes(k)).forEach(sym => {
         if (next[sym].flash) next[sym] = { ...next[sym], flash: null };
       });
-      
+
       // Update NEPSE index after price changes
       const { index, change } = calculateNepseIndex(next);
       setNepseIndex(index);
       setNepseChange(change);
-      
+
       return next;
     });
   }, [initial, calculateNepseIndex]);
@@ -334,49 +339,49 @@ function TechnicalIndicators({ stockSym, currentPrice, historicalPrices }) {
   const indicators = useMemo(() => {
     if (!historicalPrices || historicalPrices.length < 50) {
       return [
-        { name:"RSI (14)", val:"--", sig:"hold", bar:50, color:"#F59E0B", info:"Calculating..." },
-        { name:"MACD", val:"--", sig:"hold", bar:50, color:"#F59E0B", info:"Calculating..." },
-        { name:"MA (50)", val:"--", sig:"hold", bar:50, color:"#F59E0B", info:"Calculating..." },
-        { name:"Bollinger", val:"--", sig:"hold", bar:50, color:"#F59E0B", info:"Calculating..." },
+        { name: "RSI (14)", val: "--", sig: "hold", bar: 50, color: "#F59E0B", info: "Calculating..." },
+        { name: "MACD", val: "--", sig: "hold", bar: 50, color: "#F59E0B", info: "Calculating..." },
+        { name: "MA (50)", val: "--", sig: "hold", bar: 50, color: "#F59E0B", info: "Calculating..." },
+        { name: "Bollinger", val: "--", sig: "hold", bar: 50, color: "#F59E0B", info: "Calculating..." },
       ];
     }
-    
+
     const rsi = calculateRSI(historicalPrices, 14);
     const { macd, signal: macdSignal } = calculateMACD(historicalPrices);
     const ma50 = calculateMA(historicalPrices, 50);
     const { middle, signal: bbSignal } = calculateBollinger(historicalPrices, 20, 2);
-    
+
     let rsiSignal = "hold";
     if (rsi < 30) rsiSignal = "buy";
     else if (rsi > 70) rsiSignal = "sell";
-    
+
     let maSignal = "hold";
     if (currentPrice > ma50) maSignal = "buy";
     else if (currentPrice < ma50) maSignal = "sell";
-    
+
     const rsiBar = rsi;
     const macdBar = macdSignal === "buy" ? 70 : macdSignal === "sell" ? 30 : 50;
     const maBar = maSignal === "buy" ? 75 : maSignal === "sell" ? 25 : 50;
     const bbBar = bbSignal === "buy" ? 25 : bbSignal === "sell" ? 75 : 55;
-    
+
     return [
-      { name:"RSI (14)", val:rsi.toFixed(1), sig:rsiSignal, bar:rsiBar, color: rsiSignal === "buy" ? "#10B981" : rsiSignal === "sell" ? "#EF4444" : "#F59E0B", info: rsi < 30 ? "Oversold → BUY" : rsi > 70 ? "Overbought → SELL" : "Neutral zone" },
-      { name:"MACD", val:macd > 0 ? `+${macd}` : macd.toString(), sig:macdSignal, bar:macdBar, color: macdSignal === "buy" ? "#10B981" : macdSignal === "sell" ? "#EF4444" : "#F59E0B", info: macdSignal === "buy" ? "Bullish crossover" : macdSignal === "sell" ? "Bearish crossover" : "No clear signal" },
-      { name:"MA (50)", val:ma50.toLocaleString(), sig:maSignal, bar:maBar, color: maSignal === "buy" ? "#10B981" : maSignal === "sell" ? "#EF4444" : "#F59E0B", info: currentPrice > ma50 ? "Price above MA50" : currentPrice < ma50 ? "Price below MA50" : "At moving average" },
-      { name:"Bollinger", val:middle.toLocaleString(), sig:bbSignal, bar:bbBar, color: bbSignal === "buy" ? "#10B981" : bbSignal === "sell" ? "#EF4444" : "#8B5CF6", info: bbSignal === "buy" ? "At lower band" : bbSignal === "sell" ? "At upper band" : "Mid-band" },
+      { name: "RSI (14)", val: rsi.toFixed(1), sig: rsiSignal, bar: rsiBar, color: rsiSignal === "buy" ? "#10B981" : rsiSignal === "sell" ? "#EF4444" : "#F59E0B", info: rsi < 30 ? "Oversold → BUY" : rsi > 70 ? "Overbought → SELL" : "Neutral zone" },
+      { name: "MACD", val: macd > 0 ? `+${macd}` : macd.toString(), sig: macdSignal, bar: macdBar, color: macdSignal === "buy" ? "#10B981" : macdSignal === "sell" ? "#EF4444" : "#F59E0B", info: macdSignal === "buy" ? "Bullish crossover" : macdSignal === "sell" ? "Bearish crossover" : "No clear signal" },
+      { name: "MA (50)", val: ma50.toLocaleString(), sig: maSignal, bar: maBar, color: maSignal === "buy" ? "#10B981" : maSignal === "sell" ? "#EF4444" : "#F59E0B", info: currentPrice > ma50 ? "Price above MA50" : currentPrice < ma50 ? "Price below MA50" : "At moving average" },
+      { name: "Bollinger", val: middle.toLocaleString(), sig: bbSignal, bar: bbBar, color: bbSignal === "buy" ? "#10B981" : bbSignal === "sell" ? "#EF4444" : "#8B5CF6", info: bbSignal === "buy" ? "At lower band" : bbSignal === "sell" ? "At upper band" : "Mid-band" },
     ];
   }, [stockSym, currentPrice, historicalPrices]);
-  
+
   return (
     <div className="tigrid">
       {indicators.map(t => (
         <div className="ticard" key={t.name}>
           <div className="tiname">{t.name}</div>
-          <div className="tival" style={{ color:t.color }}>{t.val}</div>
+          <div className="tival" style={{ color: t.color }}>{t.val}</div>
           <span className={`tisig ${t.sig}`}>{t.sig.toUpperCase()}</span>
-          <div style={{ fontSize:10, color:"#4A5568", marginTop:4 }}>{t.info}</div>
+          <div style={{ fontSize: 10, color: "#4A5568", marginTop: 4 }}>{t.info}</div>
           <div className="tibar">
-            <div className="tibarfill" style={{ width:t.bar+"%", background:t.color }}/>
+            <div className="tibarfill" style={{ width: t.bar + "%", background: t.color }} />
           </div>
         </div>
       ))}
@@ -398,7 +403,7 @@ function TickerBar({ prices }) {
           return (
             <div className="titem" key={i}>
               <span className="tsym">{t.sym}</span>
-              <span>Rs {pr.toLocaleString(undefined, { maximumFractionDigits:2 })}</span>
+              <span>Rs {pr.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
               <span className={chg >= 0 ? "pos" : "neg"}>
                 {chg >= 0 ? "+" : ""}{chg.toFixed(2)}%
               </span>
@@ -414,7 +419,7 @@ function TickerBar({ prices }) {
 function MarketTable({ prices, onSelect, selectedSym }) {
   const [search, setSearch] = useState("");
   const [sector, setSector] = useState("All");
-  const [sort, setSort] = useState({ col:"sym", dir:"asc" });
+  const [sort, setSort] = useState({ col: "sym", dir: "asc" });
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 20;
 
@@ -422,8 +427,8 @@ function MarketTable({ prices, onSelect, selectedSym }) {
     let rows = ALL_NEPSE.map(c => ({
       ...c,
       livePrice: prices[c.sym]?.price ?? c.price,
-      liveChg:   prices[c.sym]?.chg   ?? c.chg,
-      flash:     prices[c.sym]?.flash  ?? null,
+      liveChg: prices[c.sym]?.chg ?? c.chg,
+      flash: prices[c.sym]?.flash ?? null,
     }));
     if (sector !== "All") rows = rows.filter(r => r.sector === sector);
     if (search) rows = rows.filter(r =>
@@ -432,19 +437,19 @@ function MarketTable({ prices, onSelect, selectedSym }) {
       r.sector.toLowerCase().includes(search.toLowerCase())
     );
     rows.sort((a, b) => {
-      const [va, vb] = sort.col === "sym"  ? [a.sym, b.sym] :
-                       sort.col === "name" ? [a.name, b.name] :
-                       sort.col === "pr"   ? [a.livePrice, b.livePrice] :
-                       sort.col === "chg"  ? [a.liveChg, b.liveChg] :
-                       sort.col === "vol"  ? [a.vol, b.vol] :
-                       sort.col === "sec"  ? [a.sector, b.sector] : [0,0];
+      const [va, vb] = sort.col === "sym" ? [a.sym, b.sym] :
+        sort.col === "name" ? [a.name, b.name] :
+          sort.col === "pr" ? [a.livePrice, b.livePrice] :
+            sort.col === "chg" ? [a.liveChg, b.liveChg] :
+              sort.col === "vol" ? [a.vol, b.vol] :
+                sort.col === "sec" ? [a.sector, b.sector] : [0, 0];
       const cmp = typeof va === "string" ? va.localeCompare(vb) : va - vb;
       return sort.dir === "asc" ? cmp : -cmp;
     });
     return rows;
   }, [prices, search, sector, sort]);
 
-  const paged = filtered.slice(page * PAGE_SIZE, (page+1) * PAGE_SIZE);
+  const paged = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
 
   function toggleSort(col) {
@@ -463,21 +468,21 @@ function MarketTable({ prices, onSelect, selectedSym }) {
     <div className="panel">
       <div className="market-bar">
         <div className="mbar-left">
-          <div className="shdr-t" style={{ marginBottom:0 }}>
+          <div className="shdr-t" style={{ marginBottom: 0 }}>
             NEPSE Market Overview
-            <span className="live-badge"><span className="live-badge-dot"/>LIVE</span>
+            <span className="live-badge"><span className="live-badge-dot" />LIVE</span>
           </div>
-          <span className="col-count" style={{ color:"#10B981" }}>↑ {advancing} adv.</span>
-          <span className="col-count" style={{ color:"#EF4444" }}>↓ {declining} dec.</span>
+          <span className="col-count" style={{ color: "#10B981" }}>↑ {advancing} adv.</span>
+          <span className="col-count" style={{ color: "#EF4444" }}>↓ {declining} dec.</span>
           <span className="col-count">{filtered.length} shown / {ALL_NEPSE.length} total</span>
         </div>
         <input
-          style={{ padding:"5px 10px", background:"#0A0E1A", border:"1px solid #1E2A45", borderRadius:6, color:"#F1F5F9", fontSize:11, fontFamily:"'Space Grotesk',sans-serif", outline:"none", width:150 }}
+          style={{ padding: "5px 10px", background: "#0A0E1A", border: "1px solid #1E2A45", borderRadius: 6, color: "#F1F5F9", fontSize: 11, fontFamily: "'Space Grotesk',sans-serif", outline: "none", width: 150 }}
           placeholder="🔍 Search…" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }}
         />
       </div>
 
-      <div className="sector-row" style={{ marginBottom:10 }}>
+      <div className="sector-row" style={{ marginBottom: 10 }}>
         {SECTORS.map(s => (
           <button key={s} className={`sector-btn${sector === s ? " son" : ""}`}
             onClick={() => { setSector(s); setPage(0); }}>{s}</button>
@@ -488,12 +493,12 @@ function MarketTable({ prices, onSelect, selectedSym }) {
         <table className="stbl">
           <thead>
             <tr>
-              <th className={thCls("sym")}  onClick={() => toggleSort("sym")}>Symbol</th>
+              <th className={thCls("sym")} onClick={() => toggleSort("sym")}>Symbol</th>
               <th className={thCls("name")} onClick={() => toggleSort("name")}>Company</th>
-              <th className={thCls("sec")}  onClick={() => toggleSort("sec")}>Sector</th>
-              <th className={thCls("pr")}   onClick={() => toggleSort("pr")} style={{ textAlign:"right" }}>Price (Rs)</th>
-              <th className={thCls("chg")}  onClick={() => toggleSort("chg")} style={{ textAlign:"center" }}>Change</th>
-              <th className={thCls("vol")}  onClick={() => toggleSort("vol")} style={{ textAlign:"right" }}>Volume</th>
+              <th className={thCls("sec")} onClick={() => toggleSort("sec")}>Sector</th>
+              <th className={thCls("pr")} onClick={() => toggleSort("pr")} style={{ textAlign: "right" }}>Price (Rs)</th>
+              <th className={thCls("chg")} onClick={() => toggleSort("chg")} style={{ textAlign: "center" }}>Change</th>
+              <th className={thCls("vol")} onClick={() => toggleSort("vol")} style={{ textAlign: "right" }}>Volume</th>
             </tr>
           </thead>
           <tbody>
@@ -503,17 +508,17 @@ function MarketTable({ prices, onSelect, selectedSym }) {
                 onClick={() => onSelect(c.sym)}
                 style={{ background: c.sym === selectedSym ? "rgba(37,99,235,.08)" : undefined }}>
                 <td style={{ color: c.sym === selectedSym ? "#60A5FA" : undefined }}>{c.sym}</td>
-                <td style={{ maxWidth:180, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{c.name}</td>
+                <td style={{ maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</td>
                 <td className="sector-td">{c.sector}</td>
-                <td className="pr" style={{ textAlign:"right" }}>
-                  {c.livePrice.toLocaleString(undefined, { minimumFractionDigits:2, maximumFractionDigits:2 })}
+                <td className="pr" style={{ textAlign: "right" }}>
+                  {c.livePrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </td>
-                <td style={{ textAlign:"center" }}>
+                <td style={{ textAlign: "center" }}>
                   <span className={`cbadge ${c.liveChg > 0 ? "pos" : c.liveChg < 0 ? "neg" : "neu"}`}>
                     {c.liveChg > 0 ? "▲" : c.liveChg < 0 ? "▼" : "–"} {Math.abs(c.liveChg).toFixed(2)}%
                   </span>
                 </td>
-                <td style={{ textAlign:"right", fontFamily:"'JetBrains Mono',monospace", fontSize:10 }}>{c.vol}</td>
+                <td style={{ textAlign: "right", fontFamily: "'JetBrains Mono',monospace", fontSize: 10 }}>{c.vol}</td>
               </tr>
             ))}
           </tbody>
@@ -521,15 +526,15 @@ function MarketTable({ prices, onSelect, selectedSym }) {
       </div>
 
       {totalPages > 1 && (
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:6, marginTop:10 }}>
-          <button onClick={() => setPage(p => Math.max(0,p-1))} disabled={page===0}
-            style={{ padding:"3px 10px", background:"#0A0E1A", border:"1px solid #1E2A45", borderRadius:5, color:"#8892A4", cursor:"pointer", fontSize:11 }}>←</button>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 10 }}>
+          <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}
+            style={{ padding: "3px 10px", background: "#0A0E1A", border: "1px solid #1E2A45", borderRadius: 5, color: "#8892A4", cursor: "pointer", fontSize: 11 }}>←</button>
           {Array.from({ length: totalPages }, (_, i) => (
             <button key={i} onClick={() => setPage(i)}
-              style={{ padding:"3px 9px", background: page===i ? "#2563EB" : "#0A0E1A", border:"1px solid #1E2A45", borderRadius:5, color: page===i ? "#fff" : "#8892A4", cursor:"pointer", fontSize:11 }}>{i+1}</button>
+              style={{ padding: "3px 9px", background: page === i ? "#2563EB" : "#0A0E1A", border: "1px solid #1E2A45", borderRadius: 5, color: page === i ? "#fff" : "#8892A4", cursor: "pointer", fontSize: 11 }}>{i + 1}</button>
           ))}
-          <button onClick={() => setPage(p => Math.min(totalPages-1,p+1))} disabled={page===totalPages-1}
-            style={{ padding:"3px 10px", background:"#0A0E1A", border:"1px solid #1E2A45", borderRadius:5, color:"#8892A4", cursor:"pointer", fontSize:11 }}>→</button>
+          <button onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page === totalPages - 1}
+            style={{ padding: "3px 10px", background: "#0A0E1A", border: "1px solid #1E2A45", borderRadius: 5, color: "#8892A4", cursor: "pointer", fontSize: 11 }}>→</button>
         </div>
       )}
     </div>
@@ -550,7 +555,7 @@ function SidebarList({ prices, sel, setSel, search, setSearch, setPred }) {
     return rows;
   }, [search, sector]);
 
-  const mainSectors = ["All","Commercial Bank","Hydropower","Finance","Life Insurance","Microfinance"];
+  const mainSectors = ["All", "Commercial Bank", "Hydropower", "Finance", "Life Insurance", "Microfinance"];
 
   return (
     <>
@@ -568,15 +573,15 @@ function SidebarList({ prices, sel, setSel, search, setSearch, setPred }) {
           ))}
         </div>
       </div>
-      <div className="sb-sec" style={{ flex:1, overflow:"hidden", display:"flex", flexDirection:"column", padding:"8px 0" }}>
-        <div className="sb-lbl" style={{ padding:"0 14px" }}>
+      <div className="sb-sec" style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column", padding: "8px 0" }}>
+        <div className="sb-lbl" style={{ padding: "0 14px" }}>
           {filtered.length} of {ALL_NEPSE.length} companies
         </div>
         <div className="clist">
           {filtered.map(c => {
             const lp = prices[c.sym];
             const price = lp?.price ?? c.price;
-            const chg   = lp?.chg   ?? c.chg;
+            const chg = lp?.chg ?? c.chg;
             const flash = lp?.flash;
             return (
               <div key={c.sym}
@@ -588,7 +593,7 @@ function SidebarList({ prices, sel, setSel, search, setSearch, setPred }) {
                 </div>
                 <div>
                   <div className={`cprice ${chg >= 0 ? "pos" : "neg"}`}>
-                    {price.toLocaleString(undefined, { maximumFractionDigits:2 })}
+                    {price.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                   </div>
                   <div className={`cchg ${chg >= 0 ? "pos" : "neg"}`}>
                     {chg >= 0 ? "▲" : "▼"} {Math.abs(chg).toFixed(2)}%
@@ -605,33 +610,33 @@ function SidebarList({ prices, sel, setSel, search, setSearch, setPred }) {
 
 /* ═══════════════════════════ MAIN APP ═══════════════════════════ */
 export default function NEPSEApp() {
-  const [page, setPage]       = useState("home");
-  const [search, setSearch]   = useState("");
-  const [sel, setSel]         = useState("NABIL");
-  const [model, setModel]     = useState("lstm");
-  const [range, setRange]     = useState("3M");
-  const [dateFrom, setDF]     = useState("2024-01-01");
-  const [dateTo,   setDT]     = useState("2025-05-01");
+  const [page, setPage] = useState("home");
+  const [search, setSearch] = useState("");
+  const [sel, setSel] = useState("NABIL");
+  const [model, setModel] = useState("lstm");
+  const [range, setRange] = useState("3M");
+  const [dateFrom, setDF] = useState("2024-01-01");
+  const [dateTo, setDT] = useState("2025-05-01");
   const [loading, setLoading] = useState(false);
-  const [predicted, setPred]  = useState(false);
+  const [predicted, setPred] = useState(false);
 
   const { prices, nepseIndex, nepseChange } = useLivePrices(ALL_NEPSE);
 
   // Get historical data for selected stock
   const selectedStock = ALL_NEPSE.find(c => c.sym === sel) || ALL_NEPSE[0];
   const stockHistory = HISTORICAL_DATA.get(sel) || HISTORICAL_DATA.get("NABIL");
-  
+
   // Filter historical data based on range
   const getFilteredHistory = () => {
     const allData = stockHistory.priceHistory;
-    switch(range) {
+    switch (range) {
       case "1M": return allData.slice(-30);
       case "3M": return allData.slice(-60);
       case "6M": return allData.slice(-90);
       default: return allData;
     }
   };
-  
+
   const histData = getFilteredHistory();
   const volumeData = stockHistory.volumeHistory;
   const tickEvery = Math.max(1, Math.floor(histData.length / 6));
@@ -641,26 +646,26 @@ export default function NEPSEApp() {
     setTimeout(() => { setLoading(false); setPred(true); }, 1400);
   }
 
-  const baseStock   = ALL_NEPSE.find(c => c.sym === sel) || ALL_NEPSE[0];
-  const liveData    = prices[sel] ?? {};
-  const livePrice   = liveData.price ?? baseStock.price;
-  const liveChg     = liveData.chg   ?? baseStock.chg;
-  const predPrice   = +(livePrice * 1.032).toFixed(2);
+  const baseStock = ALL_NEPSE.find(c => c.sym === sel) || ALL_NEPSE[0];
+  const liveData = prices[sel] ?? {};
+  const livePrice = liveData.price ?? baseStock.price;
+  const liveChg = liveData.chg ?? baseStock.chg;
+  const predPrice = +(livePrice * 1.032).toFixed(2);
 
   const navBar = (activePage) => (
     <nav className="nb">
       <div className="nb-brand">
-        <div className="nb-dot"><div className="nb-pulse"/></div>
+        <div className="nb-dot"><div className="nb-pulse" /></div>
         NEPSE Stock Price Predictor
         <span className="nb-tag">AI</span>
       </div>
       <div className="nb-links">
-        <button className={`nl${activePage==="home"?" on":""}`} onClick={() => setPage("home")}>Home</button>
-        <button className={`nl${activePage==="dashboard"?" on":""}`} onClick={() => setPage("dashboard")}>Dashboard</button>
+        <button className={`nl${activePage === "home" ? " on" : ""}`} onClick={() => setPage("home")}>Home</button>
+        <button className={`nl${activePage === "dashboard" ? " on" : ""}`} onClick={() => setPage("dashboard")}>Dashboard</button>
       </div>
       <div className="nb-right">
-        <div className="nb-live"><div className="nb-live-dot"/>LIVE</div>
-        <LiveClock/>
+        <div className="nb-live"><div className="nb-live-dot" />LIVE</div>
+        <LiveClock />
         <div className="nb-idx">NEPSE {nepseChange >= 0 ? "▲" : "▼"} {nepseIndex.toLocaleString()} ({nepseChange >= 0 ? "+" : ""}{nepseChange}%)</div>
       </div>
     </nav>
@@ -671,13 +676,13 @@ export default function NEPSEApp() {
     <>
       <style>{CSS}</style>
       {navBar("home")}
-      <div style={{ paddingTop:58 }}>
-        <TickerBar prices={prices}/>
+      <div style={{ paddingTop: 58 }}>
+        <TickerBar prices={prices} />
       </div>
       <section className="hero">
-        <div className="hgrid"/><div className="hrad"/>
+        <div className="hgrid" /><div className="hrad" />
         <div className="hcon">
-          <div className="hpill"><div className="hpd"/>Powered by Deep Learning</div>
+          <div className="hpill"><div className="hpd" />Powered by Deep Learning</div>
           <h1 className="htitle">
             <span className="hspan">AI-Powered NEPSE Stock Prediction System</span>
           </h1>
@@ -691,12 +696,12 @@ export default function NEPSEApp() {
           </div>
           <div className="hstats">
             {[
-              { v:`${ALL_NEPSE.length}+`, l:"NEPSE Companies", c:"" },
-              { v:"2,341",               l:"NEPSE Index",      c:"pos" },
-              { v:"5",                   l:"AI Models",        c:"" },
-              { v:"94%",                 l:"Accuracy",         c:"pos" },
+              { v: `${ALL_NEPSE.length}+`, l: "NEPSE Companies", c: "" },
+              { v: "2,341", l: "NEPSE Index", c: "pos" },
+              { v: "5", l: "AI Models", c: "" },
+              { v: "94%", l: "Accuracy", c: "pos" },
             ].reduce((acc, s, i) => {
-              if (i > 0) acc.push(<div key={`d${i}`} className="hdiv"/>);
+              if (i > 0) acc.push(<div key={`d${i}`} className="hdiv" />);
               acc.push(
                 <div key={s.l} className="hstat">
                   <div className={`hstatv ${s.c}`}>{s.v}</div>
@@ -708,17 +713,17 @@ export default function NEPSEApp() {
           </div>
         </div>
       </section>
-      <section style={{ padding:"60px 32px", maxWidth:1100, margin:"0 auto" }}>
-        <div style={{ fontSize:10, fontWeight:600, letterSpacing:2, textTransform:"uppercase", color:"#2563EB", marginBottom:10 }}>What's Included</div>
-        <div style={{ fontSize:28, fontWeight:700, letterSpacing:"-0.8px", marginBottom:32 }}>Everything for NEPSE stock analysis</div>
+      <section style={{ padding: "60px 32px", maxWidth: 1100, margin: "0 auto" }}>
+        <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: 2, textTransform: "uppercase", color: "#2563EB", marginBottom: 10 }}>What's Included</div>
+        <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.8px", marginBottom: 32 }}>Everything for NEPSE stock analysis</div>
         <div className="ftgrid">
           {[
-            { ic:"🤖", t:"5 AI Models",         d:"LSTM, GRU, XGBoost, RF & Linear Regression." },
-            { ic:"📈", t:"Technical Analysis",   d:"RSI, MACD, Bollinger Bands computed live." },
-            { ic:"🏦", t:`${ALL_NEPSE.length}+ NEPSE Stocks`, d:"Full coverage of Nepal Stock Exchange listings." },
-            { ic:"🎯", t:"Buy/Hold/Sell Signal", d:"AI signals with confidence scores." },
-            { ic:"🕯️",t:"Candlestick Charts",   d:"Professional OHLC charts with volume." },
-            { ic:"⚡", t:"Next-Day Prediction",  d:"Predict tomorrow's closing price." },
+            { ic: "🤖", t: "5 AI Models", d: "LSTM, GRU, XGBoost, RF & Linear Regression." },
+            { ic: "📈", t: "Technical Analysis", d: "RSI, MACD, Bollinger Bands computed live." },
+            { ic: "🏦", t: `${ALL_NEPSE.length}+ NEPSE Stocks`, d: "Full coverage of Nepal Stock Exchange listings." },
+            { ic: "🎯", t: "Buy/Hold/Sell Signal", d: "AI signals with confidence scores." },
+            { ic: "🕯️", t: "Candlestick Charts", d: "Professional OHLC charts with volume." },
+            { ic: "⚡", t: "Next-Day Prediction", d: "Predict tomorrow's closing price." },
           ].map(f => (
             <div className="ftcard" key={f.t}>
               <div className="ftico">{f.ic}</div>
@@ -747,8 +752,8 @@ export default function NEPSEApp() {
           <div className="sb-sec">
             <div className="sb-lbl">Date Range</div>
             <div className="drow">
-              <input type="date" className="dinp" value={dateFrom} onChange={e => setDF(e.target.value)}/>
-              <input type="date" className="dinp" value={dateTo}   onChange={e => setDT(e.target.value)}/>
+              <input type="date" className="dinp" value={dateFrom} onChange={e => setDF(e.target.value)} />
+              <input type="date" className="dinp" value={dateTo} onChange={e => setDT(e.target.value)} />
             </div>
           </div>
           <div className="sb-sec">
@@ -756,7 +761,7 @@ export default function NEPSEApp() {
               {loading ? "⏳ Running…" : "▶ Run Prediction"}
             </button>
             {predicted && (
-              <div style={{ marginTop:8, fontSize:11, color:"#10B981", textAlign:"center" }}>
+              <div style={{ marginTop: 8, fontSize: 11, color: "#10B981", textAlign: "center" }}>
                 ✓ Ready — {sel} · {MODELS.find(m => m.id === model)?.label}
               </div>
             )}
@@ -770,20 +775,20 @@ export default function NEPSEApp() {
           <div>
             <div className="shdr">
               <div className="shdr-t">{sel} — {baseStock.name}</div>
-              <span style={{ fontSize:11, color:"#4A5568" }}>{new Date().toDateString()} · {baseStock.sector}</span>
+              <span style={{ fontSize: 11, color: "#4A5568" }}>{new Date().toDateString()} · {baseStock.sector}</span>
             </div>
             <div className="ovcards">
               {[
-                { l:"Current Price",   v:`Rs ${livePrice.toLocaleString(undefined,{maximumFractionDigits:2})}`, s:`${liveChg>=0?"+":""}${liveChg.toFixed(2)}% today`, ac:"#3B82F6", pos: liveChg >= 0 },
-                ...(predicted ? [{ l:"Predicted Price", v:`Rs ${predPrice.toLocaleString(undefined,{maximumFractionDigits:2})}`, s:"+3.2% tomorrow", ac:"#8B5CF6", pos:true }] : []),
-                { l:"Daily Change",    v:`${liveChg>=0?"+":""}${liveChg.toFixed(2)}%`, s:`Rs ${Math.abs(livePrice-baseStock.price).toFixed(2)}`, ac: liveChg>=0?"#10B981":"#EF4444", pos: liveChg >= 0 },
-                { l:"Volume",          v:baseStock.vol, s:"Avg: 980K", ac:"#F59E0B", pos:null },
-                { l:"Market Trend",    v:"Bullish", s:"Strong buy signal", ac:"#10B981", pos:true },
+                { l: "Current Price", v: `Rs ${livePrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, s: `${liveChg >= 0 ? "+" : ""}${liveChg.toFixed(2)}% today`, ac: "#3B82F6", pos: liveChg >= 0 },
+                ...(predicted ? [{ l: "Predicted Price", v: `Rs ${predPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, s: "+3.2% tomorrow", ac: "#8B5CF6", pos: true }] : []),
+                { l: "Daily Change", v: `${liveChg >= 0 ? "+" : ""}${liveChg.toFixed(2)}%`, s: `Rs ${Math.abs(livePrice - baseStock.price).toFixed(2)}`, ac: liveChg >= 0 ? "#10B981" : "#EF4444", pos: liveChg >= 0 },
+                { l: "Volume", v: baseStock.vol, s: "Avg: 980K", ac: "#F59E0B", pos: null },
+                { l: "Market Trend", v: "Bullish", s: "Strong buy signal", ac: "#10B981", pos: true },
               ].map(c => (
                 <div className="ovc" key={c.l} style={{ "--ac": c.ac }}>
                   <div className="ovcl">{c.l}</div>
                   <div className="ovcv">{c.v}</div>
-                  <div className="ovcs" style={{ color: c.pos===true?"#10B981":c.pos===false?"#EF4444":"#8892A4" }}>{c.s}</div>
+                  <div className="ovcs" style={{ color: c.pos === true ? "#10B981" : c.pos === false ? "#EF4444" : "#8892A4" }}>{c.s}</div>
                 </div>
               ))}
             </div>
@@ -793,15 +798,15 @@ export default function NEPSEApp() {
           <div className="panel">
             <div className="shdr">
               <div className="shdr-t">AI Model Selection</div>
-              <span style={{ fontSize:11, color:"#4A5568" }}>
-                Active: <span style={{ color:"#3B82F6", fontWeight:600 }}>{MODELS.find(m=>m.id===model)?.label}</span>
+              <span style={{ fontSize: 11, color: "#4A5568" }}>
+                Active: <span style={{ color: "#3B82F6", fontWeight: 600 }}>{MODELS.find(m => m.id === model)?.label}</span>
               </span>
             </div>
             <div className="mgrid">
               {MODELS.map(m => (
-                <div key={m.id} className={`mc${model===m.id?" msel":""}`}
+                <div key={m.id} className={`mc${model === m.id ? " msel" : ""}`}
                   onClick={() => { setModel(m.id); setPred(false); }}>
-                  <div className="mradio"/>
+                  <div className="mradio" />
                   <div className="mico">{m.icon}</div>
                   <div className="mname">{m.label}</div>
                   <div className="mtag">{m.tag}</div>
@@ -816,28 +821,28 @@ export default function NEPSEApp() {
             <div className="shdr">
               <div className="shdr-t">Historical Price — {sel}</div>
               <div className="tpills">
-                {["1M","3M","6M","1Y"].map(r => (
-                  <button key={r} className={`tp${range===r?" ton":""}`} onClick={()=>setRange(r)}>{r}</button>
+                {["1M", "3M", "6M", "1Y"].map(r => (
+                  <button key={r} className={`tp${range === r ? " ton" : ""}`} onClick={() => setRange(r)}>{r}</button>
                 ))}
               </div>
             </div>
             <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={histData} margin={{ top:4,right:6,left:0,bottom:0 }}>
+              <AreaChart data={histData} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor="#3B82F6" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="4 4" stroke="#1E2A45"/>
-                <XAxis dataKey="date" tick={{ fill:"#4A5568", fontSize:9, fontFamily:"'JetBrains Mono'" }}
-                  tickLine={false} axisLine={false} interval={tickEvery}/>
-                <YAxis domain={["auto","auto"]} tick={{ fill:"#4A5568", fontSize:9, fontFamily:"'JetBrains Mono'" }}
-                  tickLine={false} axisLine={false} width={52} tickFormatter={v=>`Rs${v}`}/>
-                <Tooltip content={<CTip/>}/>
+                <CartesianGrid strokeDasharray="4 4" stroke="#1E2A45" />
+                <XAxis dataKey="date" tick={{ fill: "#4A5568", fontSize: 9, fontFamily: "'JetBrains Mono'" }}
+                  tickLine={false} axisLine={false} interval={tickEvery} />
+                <YAxis domain={["auto", "auto"]} tick={{ fill: "#4A5568", fontSize: 9, fontFamily: "'JetBrains Mono'" }}
+                  tickLine={false} axisLine={false} width={52} tickFormatter={v => `Rs${v}`} />
+                <Tooltip content={<CTip />} />
                 <Area type="monotone" dataKey="close" name="Close"
                   stroke="#3B82F6" strokeWidth={2} fill="url(#hg)" dot={false}
-                  activeDot={{ r:4, fill:"#3B82F6" }}/>
+                  activeDot={{ r: 4, fill: "#3B82F6" }} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -846,17 +851,17 @@ export default function NEPSEApp() {
           <div className="panel">
             <div className="shdr">
               <div className="shdr-t">Trading Volume — {sel}</div>
-              <span style={{ fontSize:10, color:"#4A5568" }}>60 days</span>
+              <span style={{ fontSize: 10, color: "#4A5568" }}>60 days</span>
             </div>
             <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={volumeData} margin={{ top:4,right:6,left:0,bottom:0 }}>
-                <CartesianGrid strokeDasharray="4 4" stroke="#1E2A45" vertical={false}/>
-                <XAxis dataKey="date" tick={{ fill:"#4A5568", fontSize:9, fontFamily:"'JetBrains Mono'" }}
-                  tickLine={false} axisLine={false} interval={11}/>
-                <YAxis tick={{ fill:"#4A5568", fontSize:9, fontFamily:"'JetBrains Mono'" }}
-                  tickLine={false} axisLine={false} width={44} tickFormatter={v=>(v/1e6).toFixed(1)+"M"}/>
-                <Tooltip content={<CTip/>} formatter={v=>[(v/1e6).toFixed(2)+"M","Volume"]}/>
-                <Bar dataKey="vol" name="Volume" fill="#2563EB" radius={[2,2,0,0]} opacity={0.8}/>
+              <BarChart data={volumeData} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="4 4" stroke="#1E2A45" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: "#4A5568", fontSize: 9, fontFamily: "'JetBrains Mono'" }}
+                  tickLine={false} axisLine={false} interval={11} />
+                <YAxis tick={{ fill: "#4A5568", fontSize: 9, fontFamily: "'JetBrains Mono'" }}
+                  tickLine={false} axisLine={false} width={44} tickFormatter={v => (v / 1e6).toFixed(1) + "M"} />
+                <Tooltip content={<CTip />} formatter={v => [(v / 1e6).toFixed(2) + "M", "Volume"]} />
+                <Bar dataKey="vol" name="Volume" fill="#2563EB" radius={[2, 2, 0, 0]} opacity={0.8} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -864,26 +869,26 @@ export default function NEPSEApp() {
           {/* Technical Indicators - DYNAMIC per stock */}
           <div className="panel">
             <div className="shdr"><div className="shdr-t">Technical Indicators — {sel}</div></div>
-            <TechnicalIndicators stockSym={sel} currentPrice={livePrice} historicalPrices={stockHistory.priceHistory}/>
+            <TechnicalIndicators stockSym={sel} currentPrice={livePrice} historicalPrices={stockHistory.priceHistory.map(d => d.close)} />
           </div>
 
           {/* ── FULL MARKET TABLE ── */}
-          <MarketTable prices={prices} onSelect={(sym) => { setSel(sym); setPred(false); }} selectedSym={sel}/>
+          <MarketTable prices={prices} onSelect={(sym) => { setSel(sym); setPred(false); }} selectedSym={sel} />
 
           {/* Prediction Result */}
           {predicted && (
             <div className="predres">
               <div className="shdr">
                 <div className="shdr-t">🎯 Prediction Result — {sel}</div>
-                <span style={{ fontSize:11, color:"#3B82F6" }}>
-                  Model: {MODELS.find(m=>m.id===model)?.label}
+                <span style={{ fontSize: 11, color: "#3B82F6" }}>
+                  Model: {MODELS.find(m => m.id === model)?.label}
                 </span>
               </div>
               <div className="predgrid">
                 <div className="predc">
                   <div className="predcl">Predicted Next-Day Price</div>
-                  <div className="predcv" style={{ color:"#3B82F6" }}>
-                    Rs {predPrice.toLocaleString(undefined,{maximumFractionDigits:2})}
+                  <div className="predcv" style={{ color: "#3B82F6" }}>
+                    Rs {predPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                   </div>
                 </div>
                 <div className="predc">
@@ -896,13 +901,13 @@ export default function NEPSEApp() {
                 </div>
                 <div className="predc">
                   <div className="predcl">Confidence</div>
-                  <div className="predcv" style={{ color:"#F59E0B" }}>87.4%</div>
+                  <div className="predcv" style={{ color: "#F59E0B" }}>87.4%</div>
                 </div>
               </div>
             </div>
           )}
 
-          <div style={{ height:20 }}/>
+          <div style={{ height: 20 }} />
         </div>
       </div>
     </>
@@ -913,12 +918,12 @@ export default function NEPSEApp() {
 function CTip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div style={{ background:"#0F1629", border:"1px solid #1E2A45", borderRadius:8, padding:"9px 13px", fontFamily:"'JetBrains Mono',monospace", fontSize:11 }}>
-      <div style={{ color:"#8892A4", marginBottom:5 }}>{label}</div>
+    <div style={{ background: "#0F1629", border: "1px solid #1E2A45", borderRadius: 8, padding: "9px 13px", fontFamily: "'JetBrains Mono',monospace", fontSize: 11 }}>
+      <div style={{ color: "#8892A4", marginBottom: 5 }}>{label}</div>
       {payload.map(p => (
-        <div key={p.name} style={{ color: p.color, fontWeight:600 }}>
+        <div key={p.name} style={{ color: p.color, fontWeight: 600 }}>
           {p.name}: {typeof p.value === "number" && p.value > 50000
-            ? (p.value/1e6).toFixed(2)+"M"
+            ? (p.value / 1e6).toFixed(2) + "M"
             : p.value?.toLocaleString?.() ?? p.value}
         </div>
       ))}
@@ -970,7 +975,7 @@ body{background:#0A0E1A;color:#F1F5F9;font-family:'Space Grotesk',sans-serif;min
 .btn-p:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(37,99,235,.5)}
 .btn-o{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:8px;background:transparent;color:#8892A4;font-size:15px;font-weight:500;border:1px solid #1E2A45;cursor:pointer;transition:all .2s;font-family:'Space Grotesk',sans-serif}
 .btn-o:hover{color:#F1F5F9;border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.04)}
-.hstats{display:flex;margin-top:56px;animation:fsd .6s .4s ease both}
+.hstats{display:flex;justify-content:center;align-items:center;margin-top:56px;animation:fsd .6s .4s ease both}
 .hstat{padding:18px 32px;border:1px solid #1E2A45;background:#0F1629;text-align:center}
 .hstat:first-child{border-radius:10px 0 0 10px}.hstat:last-child{border-radius:0 10px 10px 0}
 .hstatv{font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace}
