@@ -697,7 +697,7 @@ export default function NEPSEApp() {
           <div className="hstats">
             {[
               { v: `${ALL_NEPSE.length}+`, l: "NEPSE Companies", c: "" },
-              { v: "2,341", l: "NEPSE Index", c: "pos" },
+              { v: nepseIndex.toLocaleString(), l: "NEPSE Index", c: nepseChange >= 0 ? "pos" : "neg" },
               { v: "5", l: "AI Models", c: "" },
               { v: "94%", l: "Accuracy", c: "pos" },
             ].reduce((acc, s, i) => {
