@@ -6,8 +6,8 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 
 const ALL_NEPSE = [
-  { sym:"NABIL",   name:"Nabil Bank Ltd.",               sector:"Commercial Bank",    price:1432, chg:+2.4,  vol:"1.2M", ... },
-  { sym:"NICA",    name:"NIC Asia Bank Ltd.",             sector:"Commercial Bank",    price:762,  chg:-0.8,  vol:"980K", ... },
+  { sym:"NABIL",   name:"Nabil Bank Ltd.",               sector:"Commercial Bank",    price:1432, chg:+2.4,  vol:"1.2M" /* ... */ },
+  { sym:"NICA",    name:"NIC Asia Bank Ltd.",             sector:"Commercial Bank",    price:762,  chg:-0.8,  vol:"980K" /* ... */ },
   // ... 230+ stocks
 ];
 
