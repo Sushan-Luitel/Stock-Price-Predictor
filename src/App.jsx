@@ -141,7 +141,7 @@ function StockTable({ todayPrices, loading }) {
   const stocks = useMemo(() => {
     if (!todayPrices) return [];
     const arr = Array.isArray(todayPrices) ? todayPrices : todayPrices?.data || [];
-    return arr.slice(0, 50);
+    return arr;
   }, [todayPrices]);
 
   if (loading) {
@@ -187,7 +187,9 @@ function StockTable({ todayPrices, loading }) {
               const color = changeColor(ptChg);
               return (
                 <tr key={i} className="stock-row">
-                  <td className="symbol">{s.symbol || s.sym || '-'}</td>
+                  <td className="symbol" title={s.companyName || s.securityName || s.name || s.symbol || s.sym}>
+                    {s.symbol || s.sym || '-'}
+                  </td>
                   <td className="ltp">
                     {fmt(s.lastTradedPrice ?? s.ltp ?? s.price)}
                   </td>
