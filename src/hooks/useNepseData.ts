@@ -6,13 +6,13 @@ import { useState, useEffect, useRef, useCallback } from 'react';
  * Handles both live and cached (last-close) responses.
  */
 export function useNepseData() {
-  const [liveData, setLiveData] = useState(null);
-  const [todayPrices, setTodayPrices] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [dataSource, setDataSource] = useState('loading'); // 'live' | 'cache' | 'loading'
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const intervalRef = useRef(null);
+  const [liveData, setLiveData] = useState<any>(null);
+  const [todayPrices, setTodayPrices] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [dataSource, setDataSource] = useState<string>('loading'); // 'live' | 'cache' | 'loading'
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -47,7 +47,7 @@ export function useNepseData() {
       setLoading(false);
     } catch (err) {
       console.error('Error fetching NEPSE data:', err);
-      setError(err.message);
+      setError(err instanceof Error ? err.message : 'Unknown error');
       setLoading(false);
     }
   }, []);
