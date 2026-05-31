@@ -1,91 +1,393 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './App.css';
+import { StockDetailModal } from './components/StockDetailModal';
 
 interface StockData {
-  name: string;
-  price: number;
-  change: number;
+  name?: string;
+  symbol?: string;
+  price?: number;
+  change?: number;
+  companyName?: string;
+  lastTradedPrice?: number;
+  pointChange?: number;
+  perChange?: number;
+  openPrice?: number;
+  highPrice?: number;
+  lowPrice?: number;
+  tradedQuantity?: number;
+  turnover?: number;
+}
+
+interface MarketHours {
+  day: string;
+  open: string;
+  close: string;
+}
+
+interface LiveIndexData {
+  currentIndex?: number;
+  pointChange?: number;
+  perChangeIndex?: number;
+  openIndex?: number;
+  highIndex?: number;
+  lowIndex?: number;
+  previousIndex?: number;
 }
 
 const App: React.FC = () => {
   const [stocks, setStocks] = useState<StockData[]>([]);
   const [selectedStock, setSelectedStock] = useState<string>('');
+  const [prediction, setPrediction] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+  const [liveIndex, setLiveIndex] = useState<LiveIndexData | null>(null);
+  const [nepaliTime, setNepaliTime] = useState<Date>(new Date());
+  const [selectedDetailStock, setSelectedDetailStock] = useState<string | null>(null);
 
+  // ─── Helper: Get Nepal Time (UTC+5:45) ───────────────────────────
+  const getNepalTime = (): Date => {
+    const now = new Date();
+    const utc = now.getTime() + now.getTimezoneOffset() * 60 * 1000;
+    const nepOffsetMs = (5 * 60 + 45) * 60 * 1000; // 5 hours 45 minutes
+    return new Date(utc + nepOffsetMs);
+  };
+
+  // ─── Helper: Check if market is open (Mon-Fri 11:00-15:00 NPT) ────
+  const isMarketOpen = (): boolean => {
+    const t = getNepalTime();
+    const day = t.getDay(); // 0=Sun, 1=Mon, ..., 5=Fri
+    const mins = t.getHours() * 60 + t.getMinutes();
+    return day >= 1 && day <= 5 && mins >= 660 && mins < 900; // Mon-Fri, 11:00-15:00
+  };
+
+  const marketHours: MarketHours[] = [
+    { day: 'Monday', open: '11:00 AM', close: '3:00 PM' },
+    { day: 'Tuesday', open: '11:00 AM', close: '3:00 PM' },
+    { day: 'Wednesday', open: '11:00 AM', close: '3:00 PM' },
+    { day: 'Thursday', open: '11:00 AM', close: '3:00 PM' },
+    { day: 'Friday', open: '11:00 AM', close: '3:00 PM' },
+  ];
+
+  // ─── Update Nepal time every second ──────────────────────────────
   useEffect(() => {
-    fetchStocks();
+    const timer = setInterval(() => setNepaliTime(getNepalTime()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
   const fetchStocks = async (): Promise<void> => {
     try {
-      const response = await axios.get('http://localhost:5000/api/stocks');
-      setStocks(response.data.data || []);
+      const response = await axios.get('http://localhost:3001/api/today-price');
+      const stocksData = response.data.data || [];
+      setStocks(stocksData);
     } catch (error) {
       console.error('Error fetching stocks:', error);
     }
   };
 
+  const fetchLiveIndex = async (): Promise<void> => {
+    try {
+      const response = await axios.get('http://localhost:3001/api/live');
+      const indexData = response.data.data?.[0];
+      if (indexData) {
+        setLiveIndex(indexData);
+      }
+    } catch (error) {
+      console.error('Error fetching live index:', error);
+    }
+  };
+
+  // ─── Fetch stocks on mount ────────────────────────────────────────
+  useEffect(() => {
+    fetchStocks();
+    fetchLiveIndex();
+
+    // Poll for updates every 5 seconds
+    const interval = setInterval(() => {
+      fetchStocks();
+      fetchLiveIndex();
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, []);
+
   const handlePredict = async (): Promise<void> => {
     if (!selectedStock) return;
+    setLoading(true);
     try {
       const response = await axios.post('http://localhost:5000/api/predict', {
         symbol: selectedStock
       });
-      console.log('Prediction:', response.data);
-      alert('Prediction: ' + JSON.stringify(response.data.prediction));
+      setPrediction(JSON.stringify(response.data.prediction));
     } catch (error) {
       console.error('Error getting prediction:', error);
+      setPrediction('Error getting prediction. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
+  const getTodayMarketStatus = (): string => {
+    return isMarketOpen() ? 'Open' : 'Closed';
+  };
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <h1>📈 Stock Price Predictor</h1>
-        <p>AI-Powered Predictions for Nepal Stock Exchange</p>
+    <div className="app-wrapper">
+      {/* Header */}
+      <header className="app-header-premium">
+        <div className="header-glow"></div>
+        <div className="header-content">
+          <h1 className="header-title">Stock AI Predictor</h1>
+          <p className="header-subtitle">Intelligent Market Analysis & Predictions</p>
+        </div>
       </header>
 
-      <main className="App-main">
-        <section className="stock-section">
-          <h2>Select a Stock</h2>
-          <div className="control-group">
-            <select
-              value={selectedStock}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSelectedStock(e.target.value)}
-              className="stock-select"
-            >
-              <option value="">Choose a stock...</option>
-              {stocks.map((stock: StockData, idx: number) => (
-                <option key={idx} value={stock.name}>
-                  {stock.name}
-                </option>
-              ))}
-            </select>
-            <button onClick={handlePredict} className="predict-btn">
-              Get Prediction
-            </button>
+      <main className="app-container">
+        {/* Dashboard Section */}
+        <section className="dashboard-section">
+          <div className="dashboard-title">
+            <h2>Dashboard</h2>
+            <span className="title-accent"></span>
+          </div>
+
+          <div className="dashboard-grid">
+            {/* Market Status Card */}
+            <div className="dashboard-card status-card">
+              <div className="card-icon">📊</div>
+              <div className="card-content">
+                <h3>Market Status</h3>
+                <p className="status-text">Today: <span className="status-value">{getTodayMarketStatus()}</span></p>
+              </div>
+            </div>
+
+            {/* Nepal Time Card */}
+            <div className="dashboard-card time-card">
+              <div className="card-icon">🕐</div>
+              <div className="card-content">
+                <h3>Nepal Time (NPT)</h3>
+                <p className="time-value">
+                  {nepaliTime.toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true,
+                  })}
+                </p>
+              </div>
+            </div>
+
+            {/* NEPSE Index Card */}
+            <div className="dashboard-card nepse-card">
+              <div className="card-icon">📈</div>
+              <div className="card-content">
+                <h3>NEPSE Index</h3>
+                <p className="nepse-value">
+                  {liveIndex?.currentIndex?.toFixed(2) || '-'}
+                </p>
+                <p className={`nepse-change ${(liveIndex?.pointChange || 0) >= 0 ? 'positive' : 'negative'}`}>
+                  {(liveIndex?.pointChange || 0) >= 0 ? '▲' : '▼'} {Math.abs(liveIndex?.pointChange || 0).toFixed(2)}
+                  {' '}({(liveIndex?.perChangeIndex || 0) >= 0 ? '+' : ''}{liveIndex?.perChangeIndex?.toFixed(2)}%)
+                </p>
+              </div>
+            </div>
+
+            {/* Trading Days Card */}
+            <div className="dashboard-card trading-card">
+              <div className="card-icon">📅</div>
+              <div className="card-content">
+                <h3>Trading Days</h3>
+                <p className="trading-days">Mon - Fri</p>
+              </div>
+            </div>
+
+            {/* Active Stocks Card */}
+            <div className="dashboard-card stocks-count-card">
+              <div className="card-icon">📊</div>
+              <div className="card-content">
+                <h3>Active Stocks</h3>
+                <p className="stock-count">{stocks.length}</p>
+              </div>
+            </div>
           </div>
         </section>
 
-        <section className="info-section">
-          <h2>Welcome!</h2>
-          <p>
-            Stock Price Predictor is an AI-powered platform that helps you make
-            informed investment decisions using machine learning models trained
-            on Nepal Stock Exchange data.
-          </p>
-          <ul>
-            <li>✅ Real-time stock data analysis</li>
-            <li>✅ AI-powered price predictions</li>
-            <li>✅ Technical indicators visualization</li>
-            <li>✅ Beginner-friendly dashboard</li>
-          </ul>
+        {/* Live Stocks Section */}
+        <section className="stocks-section">
+          <div className="section-header">
+            <h2>Live Market Data</h2>
+            <span className="section-badge">Real-Time Prices</span>
+          </div>
+
+          <div className="stocks-table-wrapper">
+            {stocks.length > 0 ? (
+              <table className="stocks-data-table">
+                <thead>
+                  <tr>
+                    <th>Symbol</th>
+                    <th>Company Name</th>
+                    <th>LTP</th>
+                    <th>Change</th>
+                    <th>% Change</th>
+                    <th>Open</th>
+                    <th>High</th>
+                    <th>Low</th>
+                    <th>Traded Qty</th>
+                    <th>Turnover</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stocks.map((stock: StockData, idx: number) => (
+                    <tr 
+                      key={idx}
+                      onClick={() => setSelectedDetailStock(stock.symbol || stock.name || '')}
+                      style={{ cursor: 'pointer' }}
+                      className="clickable-row"
+                    >
+                      <td className="symbol-cell">{stock.name || '-'}</td>
+                      <td className="company-cell" title={stock.companyName || ''}>{stock.companyName || '-'}</td>
+                      <td className="price-cell">₹ {stock.lastTradedPrice?.toFixed(2) || stock.price?.toFixed(2) || '-'}</td>
+                      <td className={`change-cell ${(stock.pointChange || 0) >= 0 ? 'positive' : 'negative'}`}>
+                        {(stock.pointChange || 0) >= 0 ? '▲' : '▼'} {Math.abs(stock.pointChange || 0).toFixed(2)}
+                      </td>
+                      <td className={`percent-cell ${(stock.perChange || 0) >= 0 ? 'positive' : 'negative'}`}>
+                        {(stock.perChange || 0) >= 0 ? '+' : ''}{(stock.perChange || 0).toFixed(2)}%
+                      </td>
+                      <td className="open-cell">{stock.openPrice?.toFixed(2) || '-'}</td>
+                      <td className="high-cell">{stock.highPrice?.toFixed(2) || '-'}</td>
+                      <td className="low-cell">{stock.lowPrice?.toFixed(2) || '-'}</td>
+                      <td className="qty-cell">{(stock.tradedQuantity || 0).toLocaleString()}</td>
+                      <td className="turnover-cell">{(stock.turnover || 0).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className="no-data">
+                <p>⏳ Loading stock data...</p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Market Hours Section */}
+        <section className="market-hours-section">
+          <div className="section-header">
+            <h2>Market Opening Hours</h2>
+            <span className="section-badge">Nepal Stock Exchange</span>
+          </div>
+          <div className="market-hours-grid">
+            {marketHours.map((hour, idx) => (
+              <div key={idx} className="market-hour-card">
+                <div className="hour-day">{hour.day}</div>
+                <div className="hour-time">
+                  <span className="time-label">Open:</span>
+                  <span className="time-value">{hour.open}</span>
+                </div>
+                <div className="hour-time">
+                  <span className="time-label">Close:</span>
+                  <span className="time-value">{hour.close}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Stock Prediction Section */}
+        <section className="prediction-section">
+          <div className="section-header">
+            <h2>AI Price Prediction</h2>
+            <span className="section-badge">Machine Learning</span>
+          </div>
+
+          <div className="prediction-card">
+            <div className="prediction-form">
+              <div className="form-group">
+                <label htmlFor="stock-select">Select a Stock</label>
+                <select
+                  id="stock-select"
+                  value={selectedStock}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSelectedStock(e.target.value)}
+                  className="stock-select-premium"
+                >
+                  <option value="">🔍 Choose a stock...</option>
+                  {stocks.map((stock: StockData, idx: number) => (
+                    <option key={idx} value={stock.name}>
+                      {stock.name} - {stock.companyName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                onClick={handlePredict}
+                className="predict-btn-premium"
+                disabled={!selectedStock || loading}
+              >
+                {loading ? (
+                  <>
+                    <span className="spinner"></span>
+                    Analyzing...
+                  </>
+                ) : (
+                  <>
+                    <span>✨</span> Get Prediction
+                  </>
+                )}
+              </button>
+            </div>
+
+            {prediction && (
+              <div className="prediction-result">
+                <div className="result-label">Prediction Result:</div>
+                <div className="result-value">{prediction}</div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Features Section */}
+        <section className="features-section">
+          <div className="section-header">
+            <h2>Why Choose Us?</h2>
+          </div>
+          <div className="features-grid">
+            <div className="feature-card">
+              <div className="feature-icon">🤖</div>
+              <h3>AI-Powered</h3>
+              <p>Advanced machine learning models for accurate predictions</p>
+            </div>
+            <div className="feature-card">
+              <div className="feature-icon">⚡</div>
+              <h3>Real-Time Data</h3>
+              <p>Live market data from Nepal Stock Exchange</p>
+            </div>
+            <div className="feature-card">
+              <div className="feature-icon">📊</div>
+              <h3>Analytics</h3>
+              <p>Comprehensive technical analysis and insights</p>
+            </div>
+            <div className="feature-card">
+              <div className="feature-icon">🎯</div>
+              <h3>Accuracy</h3>
+              <p>Trained on years of historical market data</p>
+            </div>
+          </div>
         </section>
       </main>
 
-      <footer className="App-footer">
-        <p>© 2026 Stock Price Predictor | Kathmandu University</p>
+      {/* Footer */}
+      <footer className="app-footer-premium">
+        <div className="footer-content">
+          <p>© 2026 Stock AI Predictor | Powered by Machine Learning</p>
+          <p className="footer-note">Kathmandu University Project</p>
+        </div>
       </footer>
+
+      {/* Stock Detail Modal */}
+      <StockDetailModal
+        symbol={selectedDetailStock || ''}
+        isOpen={!!selectedDetailStock}
+        onClose={() => setSelectedDetailStock(null)}
+      />
     </div>
   );
 };
