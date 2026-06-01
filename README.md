@@ -1,158 +1,111 @@
 # Stock Price Predictor
 
-An AI-powered web application for predicting stock prices from the Nepal Stock Exchange (NEPSE) using machine learning models.
+This project is a NEPSE stock dashboard and prediction system. The active app is split into a Vite React frontend, a Node proxy for live market data, a Flask prediction backend, and an optional FastAPI live-stream service.
 
-## Project Overview
+This README is the single project guide in the repository.
 
-This project is developed as part of Kathmandu University's Computer Science and Engineering program. It aims to make stock market analysis accessible to everyday investors through an interactive dashboard powered by LSTM, Random Forest, and Linear Regression models.
+## What The Project Does
 
-## Technology Stack
+- Shows live NEPSE index data and stock prices in the browser.
+- Fetches market data through a local proxy instead of calling public APIs from the frontend.
+- Sends prediction requests to a Flask backend.
+- Supports a stream service for polling or WebSocket-based stock updates.
 
-### Backend
-- **Framework**: Flask 2.3+
-- **Language**: Python 3.9+
-- **ML Libraries**: TensorFlow/Keras, Scikit-learn, TA-Lib
-- **Data**: Pandas, NumPy
-- **Databases**: MySQL 8.0+, MongoDB 6.0+
+## Active Services
 
 ### Frontend
-- **Framework**: React 18.0+
-- **Visualization**: Recharts, Chart.js
-- **HTTP Client**: Axios
 
-### Tools & Services
-- **Version Control**: Git & GitHub
-- **IDE**: Visual Studio Code
-- **API Testing**: Postman
+- Entry point: `src/main.jsx`
+- Main UI: `src/App.tsx`
+- Styling: `src/App.css` and `src/index.css`
+- Build system: Vite
 
-## Project Structure
+### Market Data Proxy
 
-```
-stock-price-predictor/
-├── backend/              # Flask backend
-│   ├── venv/            # Virtual environment
-│   ├── models/          # ML models
-│   ├── utils/           # Utility functions
-│   ├── app.py           # Main Flask app
-│   ├── config.py        # Configuration
-│   └── requirements.txt # Dependencies
-├── frontend/            # React frontend
-├── scraper/             # Web scraper for NEPSE data
-├── ml-model/            # Pre-trained models
-├── dataset/             # Raw and processed data
-├── docs/                # Documentation
-└── README.md            # This file
-```
+- File: `server.js`
+- Port: `3001`
+- Purpose: fetch and normalize live NEPSE / NepaliPaisa data for the frontend
 
-## Installation & Setup
+### Prediction Backend
 
-### 1. Backend Setup
+- File: `backend/app.py`
+- Port: `5000`
+- Purpose: exposes health, stock list, and prediction endpoints
 
-Navigate to the backend directory:
-```bash
-cd backend
-```
+### Live Stream Service
 
-Activate virtual environment:
-```bash
-# Windows
-.\venv\Scripts\activate
+- File: `backend/live_stream.py`
+- Port: `8000`
+- Purpose: provides a stream-friendly stock snapshot API and WebSocket endpoint
 
-# macOS/Linux
-source venv/bin/activate
-```
+## Data Flow
 
-Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+1. The React frontend loads in the browser from `src/main.jsx`.
+2. `src/App.tsx` polls `http://localhost:3001/api/live` for the NEPSE index.
+3. `src/App.tsx` polls `http://localhost:3001/api/today-price` for stock rows.
+4. When a row is clicked, the app requests detail data from `server.js` at `http://localhost:3001/api/stock-detail/:symbol`.
+5. Prediction actions call `http://localhost:5000/api/predict` in the Flask backend.
+6. The stream service can also pull from `http://localhost:5000/api/stocks` and broadcast snapshots over WebSocket.
 
-### 2. Frontend Setup
+## Where The Data Comes From
 
-Navigate to the frontend directory:
-```bash
-cd frontend
-```
+### Live market proxy sources
 
-Install dependencies:
-```bash
-npm install
-npm install recharts axios
-```
+`server.js` gets market data from external sources in this order:
 
-### 3. Database Setup
+1. NepaliPaisa live APIs.
+2. Official NEPSE APIs as a fallback.
 
-#### MySQL
-```sql
-CREATE DATABASE stock_predictor;
-USE stock_predictor;
-```
+### Prediction backend data
 
-#### MongoDB
-```bash
-# MongoDB should be running locally or configured in .env
-mongod
-```
+`backend/app.py` currently exposes placeholder endpoints. The prediction route exists, but it does not yet return a trained model output.
 
-## Running the Application
+### Stream fallback data
 
-### Backend
-```bash
-cd backend
-python app.py
-```
-Backend will run on: `http://localhost:5000`
+`backend/live_stream.py` can generate fallback sample stock rows if the configured source does not return data.
 
-### Frontend
-```bash
-cd frontend
-npm start
-```
-Frontend will run on: `http://localhost:3000`
+## Current Folder Map
 
-## Features
+- `src/` - active React frontend
+- `backend/` - Flask and FastAPI backend services plus ML utilities
+- `scraper/` - standalone scraper helper scripts
+- `server.js` - local market proxy
+- `README.md` - this guide
 
-- ✅ Historical stock data collection from NEPSE/Sharesansar
-- ✅ Technical indicators: Moving Average, RSI, MACD
-- ✅ Multiple ML models: LSTM, Random Forest, Linear Regression
-- ✅ Interactive dashboard with real-time predictions
-- ✅ Beginner-friendly UI with charts and graphs
-- ✅ RESTful API endpoints
+## Important Endpoints
 
-## Key Endpoints
+- `GET /health` on `server.js` - proxy health check
+- `GET /api/live` on `server.js` - live NEPSE index
+- `GET /api/today-price` on `server.js` - live stock table
+- `GET /api/stock-detail/:symbol` on `server.js` - detailed stock metrics
+- `GET /api/health` on `backend/app.py` - backend health check
+- `GET /api/stocks` on `backend/app.py` - stock list placeholder
+- `POST /api/predict` on `backend/app.py` - prediction placeholder
+- `GET /api/health` on `backend/live_stream.py` - stream health check
+- `GET /api/stocks` on `backend/live_stream.py` - streamed stock snapshot
+- `WS /ws/stocks` on `backend/live_stream.py` - stock WebSocket stream
 
-- `GET /` - Welcome message
-- `GET /api/health` - Health check
-- `GET /api/stocks` - List available stocks
-- `POST /api/predict` - Get stock price prediction
+## Run Notes
 
-## Development Phases
+- Start the frontend with the root Vite scripts in `package.json`.
+- Start the proxy with `node server.js`.
+- Start the Flask backend with `python backend/app.py`.
+- Start the stream service with `uvicorn backend.live_stream:app --reload --port 8000`.
 
-1. **Data Collection** - Scrape historical NEPSE data
-2. **Feature Engineering** - Create technical indicators
-3. **Model Training** - Train ML models
-4. **Evaluation** - Evaluate model performance
-5. **Backend Integration** - Build Flask APIs
-6. **Frontend Development** - Create React dashboard
-7. **Testing & Deployment** - Test and deploy
+## Removed Duplicate Docs
 
-## Team
+The old markdown files were removed to keep this repository easy to understand:
 
-- Arip Sunar (038006-24)
-- Sanat Giri (037971-24)
-- Subash Dhungana (037969-24)
-- Sushan Luitel (037982-24)
+- `PROJECT_ARCHITECTURE.md`
+- `PROJECT_COMPLETE.md`
+- `QUICK_START.md`
+- `SETUP_SUMMARY.md`
+- `TEAM_GUIDE.md`
+- `NEPSE_DASHBOARD.md`
+- `NEPSE_INTEGRATION.md`
+- `scraper/README.md`
 
-## Submission
+## Notes
 
-- **Department**: Computer Science and Engineering
-- **University**: Kathmandu University
-- **Date**: 04/26/2026
-
-## License
-
-This project is for educational purposes as part of the Kathmandu University curriculum.
-
----
-
-**Next Steps**: See the SETUP_GUIDE.md for detailed setup instructions.
+- The repository previously contained a duplicate standalone `frontend/` project. The active frontend now lives at the repository root in `src/`.
+- The prediction backend still needs a real model wired into `/api/predict`.

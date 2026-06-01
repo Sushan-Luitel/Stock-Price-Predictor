@@ -636,6 +636,8 @@
   word-break: break-all;
   font-family: var(--font-mono);
 }
+
+.stocks-table th {
   padding: 16px;
   text-align: left;
   font-weight: 600;
