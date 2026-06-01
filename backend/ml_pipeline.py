@@ -186,6 +186,10 @@ class MLPipeline:
         
         # Predictions and evaluation
         y_pred = model.predict(X_test, verbose=0).flatten()
+        y_test = y_test.flatten()
+        min_len = min(len(y_test), len(y_pred))
+        y_test = y_test[:min_len]
+        y_pred = y_pred[:min_len]
         mse = mean_squared_error(y_test, y_pred)
         rmse = np.sqrt(mse)
         mae = mean_absolute_error(y_test, y_pred)
@@ -257,12 +261,18 @@ class MLPipeline:
         print("\n🔄 Preparing sequences for LSTM...")
         X_train_lstm, y_train_lstm = self.create_sequences(X_scaled[:len(X_train)], seq_length=30)
         X_test_lstm, y_test_lstm = self.create_sequences(X_scaled[len(X_train):], seq_length=30)
-        
+
+        # Fix: trim to same length
+        min_len = min(len(X_test_lstm), len(y_test_lstm))
+        X_test_lstm = X_test_lstm[:min_len]
+        y_test_lstm = y_test_lstm[:min_len]
+
         lstm_model, lstm_metrics = self.train_lstm(X_train_lstm, X_test_lstm, y_train_lstm, y_test_lstm)
         all_metrics.append(lstm_metrics)
-        
+
         # Save scaler
         scaler_path = os.path.join(self.model_dir, 'scaler.pkl')
+
         with open(scaler_path, 'wb') as f:
             pickle.dump(self.scaler, f)
         print(f"✓ Scaler saved: {scaler_path}")
