@@ -242,9 +242,9 @@ const App: React.FC = () => {
                       style={{ cursor: 'pointer' }}
                       className="clickable-row"
                     >
-                      <td className="symbol-cell">{stock.symbol || stock.name || '-'}</td>
+                      <td className="symbol-cell">{stock.name || '-'}</td>
                       <td className="company-cell" title={stock.companyName || ''}>{stock.companyName || '-'}</td>
-                      <td className="price-cell">₹ {stock.lastTradedPrice?.toFixed(2) || stock.price?.toFixed(2) || '-'}</td>
+                      <td className="price-cell">₨ {stock.lastTradedPrice?.toFixed(2) || stock.price?.toFixed(2) || '-'}</td>
                       <td className={`change-cell ${(stock.pointChange || 0) >= 0 ? 'positive' : 'negative'}`}>
                         {(stock.pointChange || 0) >= 0 ? '▲' : '▼'} {Math.abs(stock.pointChange || 0).toFixed(2)}
                       </td>
@@ -310,8 +310,8 @@ const App: React.FC = () => {
                 >
                   <option value="">🔍 Choose a stock...</option>
                   {stocks.map((stock: StockData, idx: number) => (
-                    <option key={idx} value={stock.symbol || stock.name || ''}>
-                      {stock.symbol || stock.name || ''} - {stock.companyName}
+                    <option key={idx} value={stock.name}>
+                      {stock.name} - {stock.companyName}
                     </option>
                   ))}
                 </select>

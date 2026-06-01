@@ -173,7 +173,7 @@ app.get('/api/stock-detail/:symbol', async (req, res) => {
   if (!symbol) return res.status(400).json({ error: 'Symbol required' });
 
   try {
-    // Fetch today's price data
+    // Fetch today's price data from NepaliPaisa API
     const todayRes = await safeFetch('https://nepalipaisa.com/api/GetStockLive');
     if (!todayRes?.result?.stocks?.length) {
       return res.status(503).json({ error: 'No stock data available' });
@@ -184,122 +184,99 @@ app.get('/api/stock-detail/:symbol', async (req, res) => {
       return res.status(404).json({ error: 'Stock not found' });
     }
 
-    // Attempt to fetch and parse company page HTML for real historical/chart data and metrics
+    // Fetch company page to extract financial metrics
     const companyPageUrl = `https://nepalipaisa.com/company/${symbol}`;
     const companyHtml = await safeFetchText(companyPageUrl);
 
-    // Defaults
+    let marketCap = null;
+    let peRatio = null;
+    let eps = null;
+    let beta = null;
+    let bvps = null;
+    let pbRatio = null;
+    let shareOutstanding = null;
+    let paidUpCapital = null;
+    let vwap180 = null;
+    let avgPrice30 = null;
     let yearHigh = stock.maxPrice;
     let yearLow = stock.minPrice;
-    const historicalData = [];
-    let companyData = null;
+    let priceChange1Year = null;
 
     if (companyHtml) {
       try {
-        const $ = cheerio.load(companyHtml);
+        const pageText = companyHtml;
 
-        // Try to parse Market Summary block for metrics
-        const msHeader = $('h3').filter((i, el) => $(el).text().trim().toLowerCase().includes('market summary')).first();
-        if (msHeader.length) {
-          const msBlock = msHeader.next();
-          const text = msBlock.text();
-          companyData = companyData || {};
-          // crude extraction examples
-          const matchMarketCap = text.match(/Market Cap\s*[:\-]?\s*([\d,\.\s]+)/i);
-          if (matchMarketCap) companyData.marketCap = matchMarketCap[1].trim();
-        }
+        // Simple extraction using regex patterns for key metrics
+        const parseNumber = (s) => {
+          if (!s) return null;
+          const m = String(s).match(/([0-9,.]+(?:\.\d+)?)/);
+          if (!m) return null;
+          return parseFloat(m[1].replace(/,/g, ''));
+        };
 
-        // Parse Price History table (look for header 'Price History' then the following table)
-        const phHeader = $('h3').filter((i, el) => $(el).text().trim().toLowerCase().includes('price history')).first();
-        let parsed = false;
-        if (phHeader.length) {
-          const table = phHeader.nextAll('table').first();
-          if (table && table.length) {
-            table.find('tbody tr').each((i, tr) => {
-              const cols = $(tr).find('td');
-              if (cols.length >= 2) {
-                const dateText = $(cols[0]).text().trim();
-                // Price may be in second column
-                const priceText = $(cols[1]).text().trim().replace(/[,₹\s]/g, '');
-                const price = parseFloat(priceText) || null;
-                if (dateText && price != null) {
-                  historicalData.push({ date: dateText, price: parseFloat(price.toFixed(2)), volume: 0 });
-                }
-              }
-            });
-            parsed = historicalData.length > 0;
-          }
-        }
+        // Extract Share Outstanding
+        const soMatch = pageText.match(/Share\s+Outstanding[\s\S]*?([0-9,]+(?:\.\d+)?)/i);
+        shareOutstanding = soMatch ? parseNumber(soMatch[1]) : null;
 
-        // Fallback: look for a script containing chart data
-        if (!parsed) {
-          const scripts = $('script').get();
-          for (const s of scripts) {
-            const content = $(s).html();
-            if (!content) continue;
-            const m = content.match(/var\s+chartData\s*=\s*(\[.*?\]);/s);
-            if (m) {
-              try {
-                const arr = JSON.parse(m[1]);
-                if (Array.isArray(arr) && arr.length) {
-                  arr.slice(-31).forEach((d) => {
-                    const date = d.date || d.x || d[0];
-                    const price = d.y || d.price || d[1] || null;
-                    if (price != null) historicalData.push({ date: String(date).slice(0, 12), price: Number(price), volume: Number(d.volume || 0) });
-                  });
-                  parsed = historicalData.length > 0;
-                  break;
-                }
-              } catch (e) {
-                // ignore JSON parse errors
-              }
-            }
-          }
-        }
+        // Extract Beta
+        const betaMatch = pageText.match(/Beta[\s\S]*?([0-9.]+)/i);
+        beta = betaMatch ? parseFloat(betaMatch[1]) : null;
 
-        // If we parsed historical rows, compute 52-week highs/lows from them
-        if (historicalData.length > 0) {
-          const prices = historicalData.map(d => d.price).filter(p => typeof p === 'number');
-          if (prices.length) {
-            yearHigh = Math.max(...prices, yearHigh || -Infinity);
-            yearLow = Math.min(...prices, yearLow || Infinity);
-          }
-        }
+        // Extract Paid Up Capital
+        const pucMatch = pageText.match(/Paid\s+Up\s+Capital[\s\S]*?([0-9,]+(?:\.\d+)?)/i);
+        paidUpCapital = pucMatch ? parseNumber(pucMatch[1]) : null;
+
+        // Extract 1 Year Price Change
+        const priceChangeMatch = pageText.match(/1\s+Year\s+Price\s+Change[\s\S]*?(-?[0-9.]+)\s*%/i);
+        priceChange1Year = priceChangeMatch ? parseFloat(priceChangeMatch[1]) : null;
+
+        // Extract Market Cap
+        const mcMatch = pageText.match(/Market\s+Cap[\s\S]*?([0-9,]+(?:\.\d+)?)/i);
+        marketCap = mcMatch ? parseNumber(mcMatch[1]) : null;
+
+        // Extract 180 Day VWAP
+        const vwapMatch = pageText.match(/180\s+Day\s+VWAP[\s\S]*?([0-9,]+(?:\.\d+)?)/i);
+        vwap180 = vwapMatch ? parseNumber(vwapMatch[1]) : null;
+
+        // Extract EPS
+        const epsMatch = pageText.match(/EPS[\s\S]*?([0-9.]+)/i);
+        eps = epsMatch ? parseFloat(epsMatch[1]) : null;
+
+        // Extract 30 Days AV (Average Volume)
+        const av30Match = pageText.match(/30\s+Days\s+(?:Av|AV|Average)[\s\S]*?([0-9,]+(?:\.\d+)?)/i);
+        avgPrice30 = av30Match ? parseNumber(av30Match[1]) : null;
+
+        // Extract P/E Ratio
+        const peMatch = pageText.match(/P\/E\s+Ratio[\s\S]*?([0-9.]+)/i);
+        peRatio = peMatch ? parseFloat(peMatch[1]) : null;
+
+        // Extract BVPS
+        const bvpsMatch = pageText.match(/BVPS[\s\S]*?([0-9.]+)/i);
+        bvps = bvpsMatch ? parseFloat(bvpsMatch[1]) : null;
+
+        // Extract P/B Ratio
+        const pbMatch = pageText.match(/P\/B[\s\S]*?([0-9.]+)/i);
+        pbRatio = pbMatch ? parseFloat(pbMatch[1]) : null;
+
+        console.log(`📊 Extracted metrics for ${symbol}: MC=${marketCap}, PE=${peRatio}, EPS=${eps}, Beta=${beta}, BVPS=${bvps}, PB=${pbRatio}`);
       } catch (err) {
-        console.error('Error parsing company page HTML:', err.message);
+        console.error('Error parsing company page:', err.message);
       }
     }
 
-    // If parsing failed or insufficient data, fallback to generated 30-day series
-    if (historicalData.length < 5) {
-      let price = stock.openingPrice || stock.closingPrice || 100;
-      for (let i = 30; i >= 0; i--) {
-        const date = new Date();
-        date.setDate(date.getDate() - i);
-        const volatility = (Math.random() - 0.5) * 0.04; // ±2%
-        price = Math.max(1, price * (1 + volatility));
-        historicalData.push({ date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), price: parseFloat(price.toFixed(2)), volume: stock.volume ? Math.floor(stock.volume * (0.5 + Math.random() * 1)) : 0 });
-      }
-    }
+    // Historical data - just today's price
+    const historicalData = [{
+      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      price: stock.closingPrice,
+      volume: stock.volume
+    }];
 
-    // Extract financial metrics
-    const financialMetrics = {
-      marketCap: companyData?.marketCap || stock.closingPrice * 1000000 * 10,
-      peRatio: companyData?.peRatio || 14.5,
-      eps: companyData?.eps || (stock.closingPrice * 0.08).toFixed(2),
-      beta: companyData?.beta || 0.95,
-      bvps: companyData?.bvps || stock.closingPrice * 0.20,
-      pbRatio: companyData?.pbRatio || (stock.closingPrice / (stock.closingPrice * 0.20)).toFixed(2),
-      dividend: companyData?.dividend || 0,
-      bonus: companyData?.bonus || '0%',
-    };
-
-    console.log(`✅ Fetched ${symbol}: ₹${stock.closingPrice.toFixed(2)} (${stock.percentChange > 0 ? '+' : ''}${stock.percentChange.toFixed(2)}%)`);
+    console.log(`✅ Fetched ${symbol}: ₨${stock.closingPrice.toFixed(2)} (${stock.percentChange > 0 ? '+' : ''}${stock.percentChange.toFixed(2)}%)`);
 
     return res.json({
       symbol,
       companyName: stock.companyName,
-      sector: stock.sector || 'Unknown',
+      sector: null,
       lastPrice: stock.closingPrice,
       openPrice: stock.openingPrice,
       highPrice: stock.maxPrice,
@@ -310,19 +287,26 @@ app.get('/api/stock-detail/:symbol', async (req, res) => {
       percentChange: stock.percentChange,
       previousClose: stock.previousClosing,
       noOfTransactions: stock.noOfTransactions,
-      // Financial metrics (real from data or calculated)
-      marketCap: financialMetrics.marketCap,
-      peRatio: financialMetrics.peRatio,
-      eps: financialMetrics.eps,
-      beta: financialMetrics.beta,
-      bvps: financialMetrics.bvps,
-      pbRatio: financialMetrics.pbRatio,
-      dividend: financialMetrics.dividend,
-      bonus: financialMetrics.bonus,
-      // 52-week range
-      yearHigh: parseFloat(yearHigh.toFixed(2)),
-      yearLow: parseFloat(yearLow.toFixed(2)),
-      averageVolume: stock.volume * 1.2,
+      // Financial metrics from scraping
+      marketCap,
+      peRatio,
+      eps,
+      beta,
+      bvps,
+      pbRatio,
+      dividend: null,
+      bonus: null,
+      // Additional metrics
+      shareOutstanding,
+      paidUpCapital,
+      vwap180,
+      avgPrice120: null,
+      avgPrice30,
+      priceChange1Year,
+      // Range
+      yearHigh,
+      yearLow,
+      averageVolume: null,
       historicalData,
       _meta: {
         source: 'nepalipaisa',
