@@ -232,6 +232,58 @@
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
+.stocks-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.stocks-search-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: min(100%, 360px);
+}
+
+.stocks-search-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.stocks-search-input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(20, 24, 34, 0.55);
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.stocks-search-input::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.stocks-search-input:focus {
+  border-color: rgba(59, 130, 246, 0.6);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  background: rgba(20, 24, 34, 0.75);
+}
+
+.stocks-result-count {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .stocks-data-table {
   width: 100%;
   border-collapse: collapse;
@@ -255,6 +307,36 @@
   font-size: 11px;
   letter-spacing: 1px;
   white-space: nowrap;
+}
+
+.sort-header-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.sort-header-button:hover {
+  color: #ffffff;
+}
+
+.sort-header-button:focus-visible {
+  outline: 2px solid rgba(59, 130, 246, 0.8);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.sort-indicator {
+  font-size: 10px;
+  line-height: 1;
+  color: #a5b4fc;
 }
 
 .stocks-data-table tbody tr {
@@ -352,6 +434,13 @@
   font-size: 16px;
 }
 
+.no-results-cell {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
 @media (max-width: 1024px) {
   .stocks-data-table {
     font-size: 12px;
@@ -364,6 +453,18 @@
 }
 
 @media (max-width: 768px) {
+  .stocks-toolbar {
+    align-items: stretch;
+  }
+
+  .stocks-search-group {
+    min-width: 100%;
+  }
+
+  .stocks-result-count {
+    width: 100%;
+  }
+
   .stocks-table-wrapper {
     overflow-x: auto;
   }

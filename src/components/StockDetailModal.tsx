@@ -1,6 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import '../styles/StockDetailModal.css';
+import { LiveCandlestickChart } from './LiveCandlestickChart';
+
+const getNepalTime = (): Date => {
+  const now = new Date();
+  const utc = now.getTime() + now.getTimezoneOffset() * 60 * 1000;
+  const nepOffsetMs = (5 * 60 + 45) * 60 * 1000;
+  return new Date(utc + nepOffsetMs);
+};
+
+const isMarketOpen = (): boolean => {
+  const t = getNepalTime();
+  const day = t.getDay();
+  const mins = t.getHours() * 60 + t.getMinutes();
+  return day >= 1 && day <= 5 && mins >= 660 && mins < 900;
+};
 
 interface StockDetail {
   symbol: string;
@@ -45,8 +60,12 @@ interface Props {
 
 export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) => {
   const [stock, setStock] = useState<StockDetail | null>(null);
+  const [predicting, setPredicting] = useState(false);
+  const [predictionResult, setPredictionResult] = useState<string | null>(null);
+  const [predictionError, setPredictionError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const marketOpen = isMarketOpen();
 
   useEffect(() => {
     if (!isOpen || !symbol) return;
@@ -74,6 +93,26 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
     const interval = setInterval(fetchStockDetail, 5000);
     return () => clearInterval(interval);
   }, [isOpen, symbol]);
+
+  const handlePredictNextDay = async () => {
+    if (!symbol) return;
+    setPredicting(true);
+    setPredictionError(null);
+    setPredictionResult(null);
+    try {
+      const resp = await axios.post('http://localhost:5000/api/predict', {
+        symbol,
+        horizon: '1d',
+      });
+      const pred = resp.data?.prediction ?? resp.data ?? null;
+      setPredictionResult(typeof pred === 'string' ? pred : JSON.stringify(pred));
+    } catch (err) {
+      console.error('Prediction error', err);
+      setPredictionError('Failed to get prediction.');
+    } finally {
+      setPredicting(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -107,6 +146,19 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
     return '₨ ' + n.toFixed(0);
   };
 
+  const renderMetricCard = (
+    label: string,
+    value: React.ReactNode,
+    color?: string,
+  ) => (
+    <div className="metric-card">
+      <span className="metric-label">{label}</span>
+      <span className="metric-value" style={color ? { color } : undefined}>
+        {value}
+      </span>
+    </div>
+  );
+
   // Extract values for conditional rendering
   const marketCap = stock?.marketCap != null;
   const peRatio = stock?.peRatio != null;
@@ -114,6 +166,41 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
   const beta = stock?.beta != null;
   const bvps = stock?.bvps != null;
   const pbRatio = stock?.pbRatio != null;
+
+  const todaySummaryCards = [
+    { label: 'Open', value: `₨ ${formatNumber(stock?.openPrice)}` },
+    { label: 'High', value: `₨ ${formatNumber(stock?.highPrice)}`, color: '#10b981' },
+    { label: 'Low', value: `₨ ${formatNumber(stock?.lowPrice)}`, color: '#ef4444' },
+    { label: 'Close', value: `₨ ${formatNumber(stock?.lastPrice)}` },
+    { label: 'Volume', value: formatVolume(stock?.volume) },
+    { label: 'Transactions', value: Number(stock?.noOfTransactions || 0).toLocaleString() },
+  ];
+
+  const financialCards = [
+    marketCap && { label: 'Market Cap', value: formatCurrency(stock.marketCap) },
+    peRatio && { label: 'P/E Ratio', value: formatNumber(stock.peRatio) },
+    eps && { label: 'EPS', value: `₨ ${formatNumber(stock.eps)}` },
+    beta && { label: 'Beta', value: formatNumber(stock.beta) },
+    bvps && { label: 'BVPS', value: `₨ ${formatNumber(stock.bvps)}` },
+    pbRatio && { label: 'P/B Ratio', value: formatNumber(stock.pbRatio) },
+  ].filter(Boolean) as Array<{ label: string; value: string }>;
+
+  const marketInfoCards = [
+    stock?.shareOutstanding != null && { label: 'Share Outstanding', value: formatVolume(stock.shareOutstanding) },
+    stock?.paidUpCapital != null && { label: 'Paid Up Capital', value: formatCurrency(stock.paidUpCapital) },
+    stock?.vwap180 != null && { label: '180 Day VWAP', value: `₨ ${formatNumber(stock.vwap180)}` },
+    stock?.avgPrice30 != null && { label: '30 Day Avg Price', value: `₨ ${formatNumber(stock.avgPrice30)}` },
+    stock?.priceChange1Year != null && {
+      label: '1 Year Price Change',
+      value: `${stock.priceChange1Year >= 0 ? '+' : ''}${formatNumber(stock.priceChange1Year)}%`,
+      color: stock.priceChange1Year >= 0 ? '#10b981' : '#ef4444',
+    },
+  ].filter(Boolean) as Array<{ label: string; value: string; color?: string }>;
+
+  const dividendCards = [
+    stock?.dividend != null && { label: 'Dividend', value: `₨ ${formatNumber(stock.dividend)}`, color: '#10b981' },
+    stock?.bonus != null && { label: 'Bonus', value: stock.bonus || 'N/A', color: '#10b981' },
+  ].filter(Boolean) as Array<{ label: string; value: string; color?: string }>;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -124,7 +211,17 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
             <h2 className="modal-title">{loading ? 'Loading...' : stock?.companyName || symbol}</h2>
             <p className="modal-symbol">{symbol || 'N/A'}</p>
           </div>
-          <button className="modal-close" onClick={onClose}>✕</button>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <button
+              className="predict-btn-modal"
+              onClick={handlePredictNextDay}
+              disabled={predicting}
+              title="Predict next trading day's price"
+            >
+              {predicting ? 'Predicting…' : 'Predict Next-Day'}
+            </button>
+            <button className="modal-close" onClick={onClose}>✕</button>
+          </div>
         </div>
 
         {/* Error State */}
@@ -165,140 +262,64 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
               </p>
             </div>
 
+            {/* Prediction Result */}
+            <div style={{ marginBottom: 16 }}>
+              {predicting && <div className="prediction-inline">Predicting next-day price…</div>}
+              {predictionError && <div className="prediction-error">{predictionError}</div>}
+              {predictionResult && (
+                <div className="prediction-result-card">
+                  <strong>Prediction:</strong>
+                  <div className="prediction-value">{predictionResult}</div>
+                </div>
+              )}
+            </div>
+
+            {marketOpen && (
+              /* Live Chart Section */
+              <div className="chart-section modal-chart-section">
+                <h3>📉 Live Candlestick Chart</h3>
+                <LiveCandlestickChart
+                  selectedSymbol={symbol}
+                  onSymbolChange={() => {}}
+                  showControls={false}
+                />
+              </div>
+            )}
+
             {/* Today's Summary */}
             <div className="financial-section">
               <h3>📈 Market Summary - Today</h3>
               <div className="metrics-grid">
-                <div className="metric-card">
-                  <span className="metric-label">Open</span>
-                  <span className="metric-value">₨ {formatNumber(stock.openPrice)}</span>
-                </div>
-                <div className="metric-card">
-                  <span className="metric-label">High</span>
-                  <span className="metric-value" style={{ color: '#10b981' }}>₨ {formatNumber(stock.highPrice)}</span>
-                </div>
-                <div className="metric-card">
-                  <span className="metric-label">Low</span>
-                  <span className="metric-value" style={{ color: '#ef4444' }}>₨ {formatNumber(stock.lowPrice)}</span>
-                </div>
-                <div className="metric-card">
-                  <span className="metric-label">Close</span>
-                  <span className="metric-value">₨ {formatNumber(stock.lastPrice)}</span>
-                </div>
-                <div className="metric-card">
-                  <span className="metric-label">Volume</span>
-                  <span className="metric-value">{formatVolume(stock.volume)}</span>
-                </div>
-                <div className="metric-card">
-                  <span className="metric-label">Transactions</span>
-                  <span className="metric-value">{Number(stock.noOfTransactions).toLocaleString()}</span>
-                </div>
+                {todaySummaryCards.map((card) => renderMetricCard(card.label, card.value, card.color))}
               </div>
             </div>
 
             {/* Financial Metrics */}
-            {(stock.marketCap || stock.peRatio || stock.eps || stock.beta || stock.bvps || stock.pbRatio) && (
+            {financialCards.length > 0 && (
               <div className="financial-section">
                 <h3>📋 Financial Metrics</h3>
                 <div className="metrics-grid">
-                  {stock.marketCap && (
-                    <div className="metric-card">
-                      <span className="metric-label">Market Cap</span>
-                      <span className="metric-value">{formatCurrency(stock.marketCap)}</span>
-                    </div>
-                  )}
-                  {stock.peRatio && (
-                    <div className="metric-card">
-                      <span className="metric-label">P/E Ratio</span>
-                      <span className="metric-value">{formatNumber(stock.peRatio)}</span>
-                    </div>
-                  )}
-                  {stock.eps && (
-                    <div className="metric-card">
-                      <span className="metric-label">EPS</span>
-                      <span className="metric-value">₨ {formatNumber(stock.eps)}</span>
-                    </div>
-                  )}
-                  {stock.beta && (
-                    <div className="metric-card">
-                      <span className="metric-label">Beta</span>
-                      <span className="metric-value">{formatNumber(stock.beta)}</span>
-                    </div>
-                  )}
-                  {stock.bvps && (
-                    <div className="metric-card">
-                      <span className="metric-label">BVPS</span>
-                      <span className="metric-value">₨ {formatNumber(stock.bvps)}</span>
-                    </div>
-                  )}
-                  {stock.pbRatio && (
-                    <div className="metric-card">
-                      <span className="metric-label">P/B Ratio</span>
-                      <span className="metric-value">{formatNumber(stock.pbRatio)}</span>
-                    </div>
-                  )}
+                  {financialCards.map((card) => renderMetricCard(card.label, card.value))}
                 </div>
               </div>
             )}
 
             {/* Additional Metrics */}
-            {(stock.shareOutstanding || stock.paidUpCapital || stock.vwap180 || stock.avgPrice30 || stock.priceChange1Year) && (
+            {marketInfoCards.length > 0 && (
               <div className="financial-section">
                 <h3>📊 Market Information</h3>
                 <div className="metrics-grid">
-                  {stock.shareOutstanding && (
-                    <div className="metric-card">
-                      <span className="metric-label">Share Outstanding</span>
-                      <span className="metric-value">{formatVolume(stock.shareOutstanding)}</span>
-                    </div>
-                  )}
-                  {stock.paidUpCapital && (
-                    <div className="metric-card">
-                      <span className="metric-label">Paid Up Capital</span>
-                      <span className="metric-value">{formatCurrency(stock.paidUpCapital)}</span>
-                    </div>
-                  )}
-                  {stock.vwap180 && (
-                    <div className="metric-card">
-                      <span className="metric-label">180 Day VWAP</span>
-                      <span className="metric-value">₨ {formatNumber(stock.vwap180)}</span>
-                    </div>
-                  )}
-                  {stock.avgPrice30 && (
-                    <div className="metric-card">
-                      <span className="metric-label">30 Days Avg Volume</span>
-                      <span className="metric-value">{formatVolume(stock.avgPrice30)}</span>
-                    </div>
-                  )}
-                  {stock.priceChange1Year && (
-                    <div className="metric-card">
-                      <span className="metric-label">1 Year Price Change</span>
-                      <span className="metric-value" style={{ color: stock.priceChange1Year >= 0 ? '#10b981' : '#ef4444' }}>
-                        {stock.priceChange1Year >= 0 ? '+' : ''}{formatNumber(stock.priceChange1Year)}%
-                      </span>
-                    </div>
-                  )}
+                  {marketInfoCards.map((card) => renderMetricCard(card.label, card.value, card.color))}
                 </div>
               </div>
             )}
 
             {/* Dividend & Bonus */}
-            {(stock.dividend || stock.bonus) && (
+            {dividendCards.length > 0 && (
               <div className="dividend-section">
                 <h3>🎁 Dividend & Bonus</h3>
                 <div className="metrics-grid">
-                  <div className="metric-card">
-                    <span className="metric-label">Dividend</span>
-                    <span className="metric-value" style={{ color: '#10b981' }}>
-                      {stock.dividend ? `₨ ${formatNumber(stock.dividend)}` : 'N/A'}
-                    </span>
-                  </div>
-                  <div className="metric-card">
-                    <span className="metric-label">Bonus</span>
-                    <span className="metric-value" style={{ color: '#10b981' }}>
-                      {stock.bonus || 'N/A'}
-                    </span>
-                  </div>
+                  {dividendCards.map((card) => renderMetricCard(card.label, card.value, card.color))}
                 </div>
               </div>
             )}

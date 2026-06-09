@@ -35,6 +35,21 @@ interface LiveIndexData {
   previousIndex?: number;
 }
 
+type SortKey =
+  | 'symbol'
+  | 'name'
+  | 'companyName'
+  | 'lastTradedPrice'
+  | 'pointChange'
+  | 'perChange'
+  | 'openPrice'
+  | 'highPrice'
+  | 'lowPrice'
+  | 'tradedQuantity'
+  | 'turnover';
+
+type SortDirection = 'asc' | 'desc';
+
 const App: React.FC = () => {
   const [stocks, setStocks] = useState<StockData[]>([]);
   const [selectedStock, setSelectedStock] = useState<string>('');
@@ -43,6 +58,9 @@ const App: React.FC = () => {
   const [liveIndex, setLiveIndex] = useState<LiveIndexData | null>(null);
   const [nepaliTime, setNepaliTime] = useState<Date>(new Date());
   const [selectedDetailStock, setSelectedDetailStock] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [sortKey, setSortKey] = useState<SortKey>('name');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   // ─── Helper: Get Nepal Time (UTC+5:45) ───────────────────────────
   const getNepalTime = (): Date => {
@@ -129,6 +147,124 @@ const App: React.FC = () => {
   const getTodayMarketStatus = (): string => {
     return isMarketOpen() ? 'Open' : 'Closed';
   };
+
+  const handleSort = (key: SortKey): void => {
+    if (sortKey === key) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+      return;
+    }
+
+    setSortKey(key);
+    setSortDirection('asc');
+  };
+
+  const getStockText = (stock: StockData): string => {
+    return [stock.name, stock.symbol, stock.companyName]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+  };
+
+  const getComparableNumber = (value?: number): number | null => {
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  };
+
+  const filteredAndSortedStocks = [...stocks]
+    .filter((stock) => {
+      const normalizedSearch = searchTerm.trim().toLowerCase();
+      if (!normalizedSearch) {
+        return true;
+      }
+
+      return getStockText(stock).includes(normalizedSearch);
+    })
+    .sort((left, right) => {
+      let comparison = 0;
+
+      switch (sortKey) {
+        case 'symbol':
+          comparison = (left.symbol || '').localeCompare(right.symbol || '', undefined, {
+            sensitivity: 'base',
+          });
+          break;
+        case 'companyName':
+          comparison = (left.companyName || '').localeCompare(right.companyName || '', undefined, {
+            sensitivity: 'base',
+          });
+          break;
+        case 'lastTradedPrice':
+          comparison = (getComparableNumber(left.lastTradedPrice) ?? getComparableNumber(left.price) ?? null) === null
+            ? 1
+            : (getComparableNumber(right.lastTradedPrice) ?? getComparableNumber(right.price) ?? null) === null
+              ? -1
+              : (getComparableNumber(left.lastTradedPrice) ?? getComparableNumber(left.price) ?? 0) -
+                (getComparableNumber(right.lastTradedPrice) ?? getComparableNumber(right.price) ?? 0);
+          break;
+        case 'pointChange':
+          comparison = (getComparableNumber(left.pointChange) ?? null) === null
+            ? 1
+            : (getComparableNumber(right.pointChange) ?? null) === null
+              ? -1
+              : (getComparableNumber(left.pointChange) ?? 0) - (getComparableNumber(right.pointChange) ?? 0);
+          break;
+        case 'perChange':
+          comparison = (getComparableNumber(left.perChange) ?? null) === null
+            ? 1
+            : (getComparableNumber(right.perChange) ?? null) === null
+              ? -1
+              : (getComparableNumber(left.perChange) ?? 0) - (getComparableNumber(right.perChange) ?? 0);
+          break;
+        case 'openPrice':
+          comparison = (getComparableNumber(left.openPrice) ?? null) === null
+            ? 1
+            : (getComparableNumber(right.openPrice) ?? null) === null
+              ? -1
+              : (getComparableNumber(left.openPrice) ?? 0) - (getComparableNumber(right.openPrice) ?? 0);
+          break;
+        case 'highPrice':
+          comparison = (getComparableNumber(left.highPrice) ?? null) === null
+            ? 1
+            : (getComparableNumber(right.highPrice) ?? null) === null
+              ? -1
+              : (getComparableNumber(left.highPrice) ?? 0) - (getComparableNumber(right.highPrice) ?? 0);
+          break;
+        case 'lowPrice':
+          comparison = (getComparableNumber(left.lowPrice) ?? null) === null
+            ? 1
+            : (getComparableNumber(right.lowPrice) ?? null) === null
+              ? -1
+              : (getComparableNumber(left.lowPrice) ?? 0) - (getComparableNumber(right.lowPrice) ?? 0);
+          break;
+        case 'tradedQuantity':
+          comparison = (getComparableNumber(left.tradedQuantity) ?? null) === null
+            ? 1
+            : (getComparableNumber(right.tradedQuantity) ?? null) === null
+              ? -1
+              : (getComparableNumber(left.tradedQuantity) ?? 0) - (getComparableNumber(right.tradedQuantity) ?? 0);
+          break;
+        case 'turnover':
+          comparison = (getComparableNumber(left.turnover) ?? null) === null
+            ? 1
+            : (getComparableNumber(right.turnover) ?? null) === null
+              ? -1
+              : (getComparableNumber(left.turnover) ?? 0) - (getComparableNumber(right.turnover) ?? 0);
+          break;
+        case 'name':
+        default:
+          comparison = (left.name || '').localeCompare(right.name || '', undefined, {
+            sensitivity: 'base',
+          });
+          break;
+      }
+
+      if (comparison === 0) {
+        comparison = (left.companyName || '').localeCompare(right.companyName || '', undefined, {
+          sensitivity: 'base',
+        });
+      }
+
+      return sortDirection === 'asc' ? comparison : -comparison;
+    });
 
   return (
     <div className="app-wrapper">
@@ -217,47 +353,118 @@ const App: React.FC = () => {
             <span className="section-badge">Real-Time Prices</span>
           </div>
 
+          <div className="stocks-toolbar">
+            <div className="stocks-search-group">
+              <label className="stocks-search-label" htmlFor="stocks-search">
+                Search company
+              </label>
+              <input
+                id="stocks-search"
+                type="search"
+                className="stocks-search-input"
+                placeholder="Search by symbol or company name"
+                value={searchTerm}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(event.target.value)}
+              />
+            </div>
+            <div className="stocks-result-count">
+              Showing {filteredAndSortedStocks.length} of {stocks.length} stocks
+            </div>
+          </div>
+
           <div className="stocks-table-wrapper">
             {stocks.length > 0 ? (
               <table className="stocks-data-table">
                 <thead>
                   <tr>
-                    <th>Symbol</th>
-                    <th>Company Name</th>
-                    <th>LTP</th>
-                    <th>Change</th>
-                    <th>% Change</th>
-                    <th>Open</th>
-                    <th>High</th>
-                    <th>Low</th>
-                    <th>Traded Qty</th>
-                    <th>Turnover</th>
+                    <th>
+                      <button type="button" className="sort-header-button" onClick={() => handleSort('symbol')}>
+                        Symbol <span className="sort-indicator">{sortKey === 'symbol' ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" className="sort-header-button" onClick={() => handleSort('companyName')}>
+                        Company Name <span className="sort-indicator">{sortKey === 'companyName' ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" className="sort-header-button" onClick={() => handleSort('lastTradedPrice')}>
+                        LTP <span className="sort-indicator">{sortKey === 'lastTradedPrice' ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" className="sort-header-button" onClick={() => handleSort('pointChange')}>
+                        Change <span className="sort-indicator">{sortKey === 'pointChange' ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" className="sort-header-button" onClick={() => handleSort('perChange')}>
+                        % Change <span className="sort-indicator">{sortKey === 'perChange' ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" className="sort-header-button" onClick={() => handleSort('openPrice')}>
+                        Open <span className="sort-indicator">{sortKey === 'openPrice' ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" className="sort-header-button" onClick={() => handleSort('highPrice')}>
+                        High <span className="sort-indicator">{sortKey === 'highPrice' ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" className="sort-header-button" onClick={() => handleSort('lowPrice')}>
+                        Low <span className="sort-indicator">{sortKey === 'lowPrice' ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" className="sort-header-button" onClick={() => handleSort('tradedQuantity')}>
+                        Traded Qty <span className="sort-indicator">{sortKey === 'tradedQuantity' ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" className="sort-header-button" onClick={() => handleSort('turnover')}>
+                        Turnover <span className="sort-indicator">{sortKey === 'turnover' ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </button>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {stocks.map((stock: StockData, idx: number) => (
-                    <tr 
-                      key={idx}
-                      onClick={() => setSelectedDetailStock(stock.symbol || stock.name || '')}
-                      style={{ cursor: 'pointer' }}
-                      className="clickable-row"
-                    >
-                      <td className="symbol-cell">{stock.name || '-'}</td>
-                      <td className="company-cell" title={stock.companyName || ''}>{stock.companyName || '-'}</td>
-                      <td className="price-cell">₨ {stock.lastTradedPrice?.toFixed(2) || stock.price?.toFixed(2) || '-'}</td>
-                      <td className={`change-cell ${(stock.pointChange || 0) >= 0 ? 'positive' : 'negative'}`}>
-                        {(stock.pointChange || 0) >= 0 ? '▲' : '▼'} {Math.abs(stock.pointChange || 0).toFixed(2)}
+                  {filteredAndSortedStocks.length > 0 ? (
+                    filteredAndSortedStocks.map((stock: StockData, idx: number) => (
+                      <tr
+                        key={`${stock.symbol || stock.name || idx}-${idx}`}
+                        onClick={() => {
+                          setSelectedDetailStock(stock.symbol || stock.name || '');
+                        }}
+                        style={{ cursor: 'pointer' }}
+                        className="clickable-row"
+                      >
+                        <td className="symbol-cell">{stock.symbol || stock.name || '-'}</td>
+                        <td className="company-cell" title={stock.companyName || ''}>{stock.companyName || '-'}</td>
+                        <td className="price-cell">₨ {stock.lastTradedPrice?.toFixed(2) || stock.price?.toFixed(2) || '-'}</td>
+                        <td className={`change-cell ${(stock.pointChange || 0) >= 0 ? 'positive' : 'negative'}`}>
+                          {(stock.pointChange || 0) >= 0 ? '▲' : '▼'} {Math.abs(stock.pointChange || 0).toFixed(2)}
+                        </td>
+                        <td className={`percent-cell ${(stock.perChange || 0) >= 0 ? 'positive' : 'negative'}`}>
+                          {(stock.perChange || 0) >= 0 ? '+' : ''}{(stock.perChange || 0).toFixed(2)}%
+                        </td>
+                        <td className="open-cell">{stock.openPrice?.toFixed(2) || '-'}</td>
+                        <td className="high-cell">{stock.highPrice?.toFixed(2) || '-'}</td>
+                        <td className="low-cell">{stock.lowPrice?.toFixed(2) || '-'}</td>
+                        <td className="qty-cell">{(stock.tradedQuantity || 0).toLocaleString()}</td>
+                        <td className="turnover-cell">{(stock.turnover || 0).toLocaleString()}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td className="no-results-cell" colSpan={10}>
+                        {searchTerm.trim()
+                          ? 'No companies match your search.'
+                          : 'No stock data available yet.'}
                       </td>
-                      <td className={`percent-cell ${(stock.perChange || 0) >= 0 ? 'positive' : 'negative'}`}>
-                        {(stock.perChange || 0) >= 0 ? '+' : ''}{(stock.perChange || 0).toFixed(2)}%
-                      </td>
-                      <td className="open-cell">{stock.openPrice?.toFixed(2) || '-'}</td>
-                      <td className="high-cell">{stock.highPrice?.toFixed(2) || '-'}</td>
-                      <td className="low-cell">{stock.lowPrice?.toFixed(2) || '-'}</td>
-                      <td className="qty-cell">{(stock.tradedQuantity || 0).toLocaleString()}</td>
-                      <td className="turnover-cell">{(stock.turnover || 0).toLocaleString()}</td>
                     </tr>
-                  ))}
+                  )}
                 </tbody>
               </table>
             ) : (

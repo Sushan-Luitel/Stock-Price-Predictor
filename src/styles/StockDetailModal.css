@@ -56,11 +56,17 @@
 }
 
 .modal-symbol {
-  font-size: 14px;
-  color: #a5b4fc;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(165, 180, 252, 0.12);
+  border: 1px solid rgba(165, 180, 252, 0.2);
+  font-size: 13px;
+  color: #c7d2fe;
   margin: 0;
-  font-weight: 600;
-  letter-spacing: 1px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
 }
 
 .modal-close {
@@ -82,6 +88,47 @@
   background: rgba(255, 255, 255, 0.15);
   border-color: rgba(255, 255, 255, 0.3);
   transform: rotate(90deg);
+}
+
+.predict-btn-modal {
+  background: linear-gradient(90deg, #3b82f6, #10b981);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 0;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(16,185,129,0.08);
+}
+
+.predict-btn-modal:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.prediction-inline {
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.prediction-error {
+  color: #fca5a5;
+  font-weight: 600;
+}
+
+.prediction-result-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(59,130,246,0.06);
+  border-radius: 10px;
+  border: 1px solid rgba(59,130,246,0.08);
+}
+
+.prediction-value {
+  font-weight: 800;
+  color: #fff;
 }
 
 /* ─── Modal Body ─── */
@@ -189,16 +236,18 @@
 /* ─── Metrics Grid ─── */
 .metrics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 16px;
-  margin-bottom: 32px;
+  margin-bottom: 8px;
 }
 
 .metric-card {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  min-height: 86px;
   padding: 16px;
-  background: rgba(30, 35, 48, 0.6);
+  background: linear-gradient(180deg, rgba(30, 35, 48, 0.9) 0%, rgba(20, 24, 34, 0.9) 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   transition: all 0.3s ease;
@@ -212,7 +261,7 @@
 
 .metric-label {
   font-size: 12px;
-  color: #999;
+  color: rgba(255, 255, 255, 0.55);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 8px;
@@ -220,26 +269,27 @@
 }
 
 .metric-value {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: #fff;
+  word-break: break-word;
 }
 
 /* ─── Financial Section ─── */
 .financial-section {
-  margin-bottom: 32px;
+  margin-bottom: 28px;
 }
 
 .financial-section h3 {
   font-size: 18px;
   font-weight: 600;
   color: #fff;
-  margin: 0 0 16px 0;
+  margin: 0 0 14px 0;
 }
 
 /* ─── Dividend Section ─── */
 .dividend-section {
-  margin-bottom: 32px;
+  margin-bottom: 28px;
   padding: 24px;
   background: rgba(16, 185, 129, 0.05);
   border: 1px solid rgba(16, 185, 129, 0.2);
@@ -324,7 +374,7 @@
   }
 
   .metrics-grid {
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 12px;
   }
 

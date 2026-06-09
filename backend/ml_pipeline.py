@@ -7,6 +7,7 @@ import os
 import pickle
 import json
 from datetime import datetime
+import importlib
 import pandas as pd
 import numpy as np
 from sklearn.preprocessing import MinMaxScaler
@@ -14,10 +15,6 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
-import tensorflow as tf
-from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import LSTM, Dense, Dropout
-from tensorflow.keras.callbacks import EarlyStopping
 
 class MLPipeline:
     """Main ML pipeline for training stock price prediction models"""
@@ -162,6 +159,20 @@ class MLPipeline:
         print("\n" + "="*50)
         print("Training LSTM Model...")
         print("="*50)
+
+        try:
+            tensorflow = importlib.import_module('tensorflow')
+        except ModuleNotFoundError as exc:
+            raise RuntimeError(
+                'TensorFlow is not installed in the active Python environment. '
+                'Install it in a Python version supported by TensorFlow before training the LSTM model.'
+            ) from exc
+
+        Sequential = tensorflow.keras.models.Sequential
+        LSTM = tensorflow.keras.layers.LSTM
+        Dense = tensorflow.keras.layers.Dense
+        Dropout = tensorflow.keras.layers.Dropout
+        EarlyStopping = tensorflow.keras.callbacks.EarlyStopping
         
         model = Sequential([
             LSTM(50, activation='relu', input_shape=(X_train.shape[1], X_train.shape[2])),
