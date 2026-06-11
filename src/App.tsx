@@ -44,31 +44,28 @@ const App: React.FC = () => {
   const [nepaliTime, setNepaliTime] = useState<Date>(new Date());
   const [selectedDetailStock, setSelectedDetailStock] = useState<string | null>(null);
 
-  // ─── Helper: Get Nepal Time (UTC+5:45) ───────────────────────────
   const getNepalTime = (): Date => {
     const now = new Date();
     const utc = now.getTime() + now.getTimezoneOffset() * 60 * 1000;
-    const nepOffsetMs = (5 * 60 + 45) * 60 * 1000; // 5 hours 45 minutes
+    const nepOffsetMs = (5 * 60 + 45) * 60 * 1000;
     return new Date(utc + nepOffsetMs);
   };
 
-  // ─── Helper: Check if market is open (Mon-Fri 11:00-15:00 NPT) ────
   const isMarketOpen = (): boolean => {
     const t = getNepalTime();
-    const day = t.getDay(); // 0=Sun, 1=Mon, ..., 5=Fri
+    const day = t.getDay();
     const mins = t.getHours() * 60 + t.getMinutes();
-    return day >= 1 && day <= 5 && mins >= 660 && mins < 900; // Mon-Fri, 11:00-15:00
+    return day >= 1 && day <= 5 && mins >= 660 && mins < 900;
   };
 
   const marketHours: MarketHours[] = [
-    { day: 'Monday', open: '11:00 AM', close: '3:00 PM' },
-    { day: 'Tuesday', open: '11:00 AM', close: '3:00 PM' },
+    { day: 'Monday',    open: '11:00 AM', close: '3:00 PM' },
+    { day: 'Tuesday',   open: '11:00 AM', close: '3:00 PM' },
     { day: 'Wednesday', open: '11:00 AM', close: '3:00 PM' },
-    { day: 'Thursday', open: '11:00 AM', close: '3:00 PM' },
-    { day: 'Friday', open: '11:00 AM', close: '3:00 PM' },
+    { day: 'Thursday',  open: '11:00 AM', close: '3:00 PM' },
+    { day: 'Friday',    open: '11:00 AM', close: '3:00 PM' },
   ];
 
-  // ─── Update Nepal time every second ──────────────────────────────
   useEffect(() => {
     const timer = setInterval(() => setNepaliTime(getNepalTime()), 1000);
     return () => clearInterval(timer);
@@ -88,25 +85,19 @@ const App: React.FC = () => {
     try {
       const response = await axios.get('http://localhost:3001/api/live');
       const indexData = response.data.data?.[0];
-      if (indexData) {
-        setLiveIndex(indexData);
-      }
+      if (indexData) setLiveIndex(indexData);
     } catch (error) {
       console.error('Error fetching live index:', error);
     }
   };
 
-  // ─── Fetch stocks on mount ────────────────────────────────────────
   useEffect(() => {
     fetchStocks();
     fetchLiveIndex();
-
-    // Poll for updates every 5 seconds
     const interval = setInterval(() => {
       fetchStocks();
       fetchLiveIndex();
     }, 5000);
-
     return () => clearInterval(interval);
   }, []);
 
@@ -114,13 +105,24 @@ const App: React.FC = () => {
     if (!selectedStock) return;
     setLoading(true);
     try {
+      const symbol = selectedStock.toUpperCase().trim();
+      console.log('Predicting for symbol:', symbol);
+
       const response = await axios.post('http://localhost:5000/api/predict', {
-        symbol: selectedStock
+        symbol: symbol,
+        model: 'random_forest'
       });
-      setPrediction(JSON.stringify(response.data.prediction));
-    } catch (error) {
+      const data = response.data;
+      setPrediction(
+        `📊 ${data.symbol} | Current: NPR ${data.current_price} | Predicted: NPR ${data.predicted_price} | Change: ${data.change_percent}% | ${data.direction}`
+      );
+    } catch (error: any) {
       console.error('Error getting prediction:', error);
-      setPrediction('Error getting prediction. Please try again.');
+      if (error.response?.status === 404) {
+        setPrediction('No historical data available for this stock. Only NABIL is supported currently.');
+      } else {
+        setPrediction('Error getting prediction. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -150,120 +152,84 @@ const App: React.FC = () => {
           </div>
 
           <div className="dashboard-grid">
-            {/* Market Status Card */}
             <div className="dashboard-card status-card">
               <div className="card-icon">📊</div>
               <div className="card-content">
                 <h3>Market Status</h3>
-                <p className="status-text">Today: <span className="status-value">{getTodayMarketStatus()}</span></p>
+                <p className="status-text">
+                  Today: <span className="status-value">{getTodayMarketStatus()}</span>
+                </p>
               </div>
             </div>
 
-            {/* Nepal Time Card */}
             <div className="dashboard-card time-card">
               <div className="card-icon">🕐</div>
               <div className="card-content">
-                <h3>Nepal Time (NPT)</h3>
-                <p className="time-value">
+                <h3>Nepal Time</h3>
+                <p className="time-display">
                   {nepaliTime.toLocaleTimeString('en-US', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                    hour12: true,
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
                   })}
                 </p>
               </div>
             </div>
 
-            {/* NEPSE Index Card */}
-            <div className="dashboard-card nepse-card">
-              <div className="card-icon">📈</div>
-              <div className="card-content">
-                <h3>NEPSE Index</h3>
-                <p className="nepse-value">
-                  {liveIndex?.currentIndex?.toFixed(2) || '-'}
-                </p>
-                <p className={`nepse-change ${(liveIndex?.pointChange || 0) >= 0 ? 'positive' : 'negative'}`}>
-                  {(liveIndex?.pointChange || 0) >= 0 ? '▲' : '▼'} {Math.abs(liveIndex?.pointChange || 0).toFixed(2)}
-                  {' '}({(liveIndex?.perChangeIndex || 0) >= 0 ? '+' : ''}{liveIndex?.perChangeIndex?.toFixed(2)}%)
-                </p>
+            {liveIndex && (
+              <div className="dashboard-card index-card">
+                <div className="card-icon">📈</div>
+                <div className="card-content">
+                  <h3>NEPSE Index</h3>
+                  <p className="index-value">{liveIndex.currentIndex?.toFixed(2)}</p>
+                  <p className={`index-change ${(liveIndex.pointChange ?? 0) >= 0 ? 'positive' : 'negative'}`}>
+                    {(liveIndex.pointChange ?? 0) >= 0 ? '▲' : '▼'} {liveIndex.pointChange?.toFixed(2)} ({liveIndex.perChangeIndex?.toFixed(2)}%)
+                  </p>
+                </div>
               </div>
-            </div>
-
-            {/* Trading Days Card */}
-            <div className="dashboard-card trading-card">
-              <div className="card-icon">📅</div>
-              <div className="card-content">
-                <h3>Trading Days</h3>
-                <p className="trading-days">Mon - Fri</p>
-              </div>
-            </div>
-
-            {/* Active Stocks Card */}
-            <div className="dashboard-card stocks-count-card">
-              <div className="card-icon">📊</div>
-              <div className="card-content">
-                <h3>Active Stocks</h3>
-                <p className="stock-count">{stocks.length}</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Live Stocks Section */}
-        <section className="stocks-section">
-          <div className="section-header">
-            <h2>Live Market Data</h2>
-            <span className="section-badge">Real-Time Prices</span>
+            )}
           </div>
 
-          <div className="stocks-table-wrapper">
+          <div className="stocks-table-container">
             {stocks.length > 0 ? (
-              <table className="stocks-data-table">
+              <table className="stocks-table">
                 <thead>
                   <tr>
                     <th>Symbol</th>
-                    <th>Company Name</th>
+                    <th>Company</th>
                     <th>LTP</th>
                     <th>Change</th>
                     <th>% Change</th>
                     <th>Open</th>
                     <th>High</th>
                     <th>Low</th>
-                    <th>Traded Qty</th>
-                    <th>Turnover</th>
+                    <th>Volume</th>
                   </tr>
                 </thead>
                 <tbody>
                   {stocks.map((stock: StockData, idx: number) => (
-                    <tr 
+                    <tr
                       key={idx}
+                      className="stock-row"
                       onClick={() => setSelectedDetailStock(stock.symbol || stock.name || '')}
-                      style={{ cursor: 'pointer' }}
-                      className="clickable-row"
                     >
-                      <td className="symbol-cell">{stock.name || '-'}</td>
-                      <td className="company-cell" title={stock.companyName || ''}>{stock.companyName || '-'}</td>
-                      <td className="price-cell">₨ {stock.lastTradedPrice?.toFixed(2) || stock.price?.toFixed(2) || '-'}</td>
-                      <td className={`change-cell ${(stock.pointChange || 0) >= 0 ? 'positive' : 'negative'}`}>
-                        {(stock.pointChange || 0) >= 0 ? '▲' : '▼'} {Math.abs(stock.pointChange || 0).toFixed(2)}
+                      <td className="symbol-cell">{stock.symbol || stock.name}</td>
+                      <td>{stock.companyName}</td>
+                      <td className="price-cell">NPR {stock.lastTradedPrice?.toFixed(2)}</td>
+                      <td className={(stock.pointChange ?? 0) >= 0 ? 'positive' : 'negative'}>
+                        {(stock.pointChange ?? 0) >= 0 ? '+' : ''}{stock.pointChange?.toFixed(2)}
                       </td>
-                      <td className={`percent-cell ${(stock.perChange || 0) >= 0 ? 'positive' : 'negative'}`}>
-                        {(stock.perChange || 0) >= 0 ? '+' : ''}{(stock.perChange || 0).toFixed(2)}%
+                      <td className={(stock.perChange ?? 0) >= 0 ? 'positive' : 'negative'}>
+                        {(stock.perChange ?? 0) >= 0 ? '+' : ''}{stock.perChange?.toFixed(2)}%
                       </td>
-                      <td className="open-cell">{stock.openPrice?.toFixed(2) || '-'}</td>
-                      <td className="high-cell">{stock.highPrice?.toFixed(2) || '-'}</td>
-                      <td className="low-cell">{stock.lowPrice?.toFixed(2) || '-'}</td>
-                      <td className="qty-cell">{(stock.tradedQuantity || 0).toLocaleString()}</td>
-                      <td className="turnover-cell">{(stock.turnover || 0).toLocaleString()}</td>
+                      <td>{stock.openPrice?.toFixed(2)}</td>
+                      <td>{stock.highPrice?.toFixed(2)}</td>
+                      <td>{stock.lowPrice?.toFixed(2)}</td>
+                      <td>{stock.tradedQuantity?.toLocaleString()}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             ) : (
-              <div className="no-data">
-                <p>⏳ Loading stock data...</p>
-              </div>
+              <p>🕳 Loading stock data...</p>
             )}
           </div>
         </section>
@@ -291,7 +257,7 @@ const App: React.FC = () => {
           </div>
         </section>
 
-        {/* Stock Prediction Section */}
+        {/* Prediction Section */}
         <section className="prediction-section">
           <div className="section-header">
             <h2>AI Price Prediction</h2>
@@ -310,8 +276,8 @@ const App: React.FC = () => {
                 >
                   <option value="">🔍 Choose a stock...</option>
                   {stocks.map((stock: StockData, idx: number) => (
-                    <option key={idx} value={stock.name}>
-                      {stock.name} - {stock.companyName}
+                    <option key={idx} value={stock.symbol}>
+                      {stock.symbol} - {stock.companyName}
                     </option>
                   ))}
                 </select>
@@ -382,7 +348,6 @@ const App: React.FC = () => {
         </div>
       </footer>
 
-      {/* Stock Detail Modal */}
       <StockDetailModal
         symbol={selectedDetailStock || ''}
         isOpen={!!selectedDetailStock}
