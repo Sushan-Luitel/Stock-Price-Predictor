@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './App.css';
 import { StockDetailModal } from './components/StockDetailModal';
+import { useLiveCandleStream } from './hooks/useLiveCandleStream';
 
 interface StockData {
   name?: string;
@@ -52,6 +53,7 @@ type SortDirection = 'asc' | 'desc';
 
 const App: React.FC = () => {
   const [stocks, setStocks] = useState<StockData[]>([]);
+  const [hasTableApiStocks, setHasTableApiStocks] = useState<boolean>(false);
   const [selectedStock, setSelectedStock] = useState<string>('');
   const [prediction, setPrediction] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
@@ -61,6 +63,7 @@ const App: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const { latestStocks } = useLiveCandleStream();
 
   // ─── Helper: Get Nepal Time (UTC+5:45) ───────────────────────────
   const getNepalTime = (): Date => {
@@ -96,6 +99,7 @@ const App: React.FC = () => {
     try {
       const response = await axios.get('http://localhost:3001/api/today-price');
       const stocksData = response.data.data || [];
+      setHasTableApiStocks(stocksData.length > 0);
       setStocks(stocksData);
     } catch (error) {
       console.error('Error fetching stocks:', error);
@@ -127,6 +131,23 @@ const App: React.FC = () => {
 
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    if (hasTableApiStocks || latestStocks.length === 0) {
+      return;
+    }
+
+    setStocks(
+      latestStocks.map((stock) => ({
+        name: stock.name || stock.symbol,
+        symbol: stock.symbol,
+        companyName: stock.companyName || stock.name || stock.symbol,
+        price: stock.price ?? stock.lastTradedPrice,
+        lastTradedPrice: stock.lastTradedPrice ?? stock.price,
+        tradedQuantity: stock.tradedQuantity ?? stock.volume,
+      }))
+    );
+  }, [hasTableApiStocks, latestStocks]);
 
   const handlePredict = async (): Promise<void> => {
     if (!selectedStock) return;

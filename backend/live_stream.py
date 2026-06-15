@@ -128,7 +128,7 @@ async def broadcast_snapshot() -> None:
 
 
 async def collector_loop() -> None:
-    source_url = os.getenv('STOCK_SOURCE_URL', 'http://localhost:5000/api/stocks')
+    source_url = os.getenv('STOCK_SOURCE_URL', 'http://localhost:3001/api/today-price')
     interval = float(os.getenv('STREAM_INTERVAL_SECONDS', '2'))
     use_sample_fallback = os.getenv('USE_SAMPLE_FALLBACK', 'true').lower() != 'false'
 

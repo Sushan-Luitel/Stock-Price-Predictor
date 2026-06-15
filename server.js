@@ -3,6 +3,8 @@ import cors from 'cors';
 import fetch from 'node-fetch';
 import * as cheerio from 'cheerio';
 import https from 'https';
+import fs from 'fs';
+import path from 'path';
 
 const app = express();
 const PORT = 3001;
@@ -13,6 +15,134 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 
 app.use(cors());
 app.use(express.json());
+
+// ─── Intraday samples storage (file-backed with fixes) ───────────────
+const DATA_DIR = path.join(process.cwd(), 'data', 'intraday');
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+
+function samplesFilePath(symbol) {
+  // Sanitize symbol to remove invalid path characters (/, \, :, *, ?, ", <, >, |)
+  const sanitized = String(symbol).replace(/[\/\\:*?"<>|]/g, '').toUpperCase();
+  return path.join(DATA_DIR, `${sanitized}.json`);
+}
+
+function loadSamples(symbol) {
+  try {
+    const p = samplesFilePath(symbol);
+    if (!fs.existsSync(p)) return [];
+    const txt = fs.readFileSync(p, 'utf8');
+    return JSON.parse(txt || '[]');
+  } catch (e) {
+    console.error('loadSamples error', e.message);
+    return [];
+  }
+}
+
+function saveSamples(symbol, arr) {
+  try {
+    const p = samplesFilePath(symbol);
+    fs.writeFileSync(p, JSON.stringify(arr || []));
+  } catch (e) {
+    console.error('saveSamples error', e.message);
+  }
+}
+
+// Helper: aggregate raw time-samples into minute OHLC candles
+function buildMinuteCandles(samples) {
+  // samples: [{ts: number (seconds), price: number, volume: number}]
+  const buckets = new Map();
+  for (const s of samples) {
+    // ts is stored in SECONDS; normalize to seconds then bucket to minute boundary
+    const tsSec = s.ts > 1e10 ? Math.floor(s.ts / 1000) : s.ts; // handle both units
+    const minute = Math.floor(tsSec / 60) * 60; // bucket to minute boundary in seconds
+    const key = minute;
+    const entry = buckets.get(key) || { time: key, open: null, high: -Infinity, low: Infinity, close: null, volume: 0 };
+    if (entry.open === null) entry.open = s.price;
+    entry.high = Math.max(entry.high, s.price);
+    entry.low = Math.min(entry.low, s.price);
+    entry.close = s.price;
+    entry.volume += s.volume || 0;
+    buckets.set(key, entry);
+  }
+  const arr = Array.from(buckets.values()).sort((a, b) => a.time - b.time);
+  return arr.map(c => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume }));
+}
+
+// Periodically poll NepaliPaisa and append samples (best-effort collector)
+async function pollAndStoreIntraday() {
+  try {
+    const npData = await safeFetch('https://nepalipaisa.com/api/GetStockLive');
+    if (!npData?.result?.stocks?.length) return;
+    const ts = Math.floor(Date.now() / 1000);
+    let stored = 0;
+    for (const s of npData.result.stocks) {
+      try {
+        const symbol = (s.stockSymbol || '').toUpperCase();
+        if (!symbol) continue;
+        const price = Number(s.closingPrice || s.lastTradedPrice || 0) || 0;
+        const volume = Number(s.volume || 0) || 0;
+        const samples = loadSamples(symbol);
+        samples.push({ ts: ts, price, volume });
+        // keep only today's samples to avoid growing forever
+        const startOfDay = new Date();
+        startOfDay.setHours(0, 0, 0, 0);
+        const startSec = Math.floor(startOfDay.getTime() / 1000);
+        const filtered = samples.filter(x => x.ts >= startSec);
+        saveSamples(symbol, filtered);
+        stored++;
+      } catch (inner) {
+        /* ignore per-symbol errors */
+      }
+    }
+    console.log(`📊 Stored candles for ${stored} stocks at ${new Date(ts * 1000).toISOString()}`);
+  } catch (e) {
+    // poll failure is non-fatal
+  }
+}
+
+// Start polling every 60 seconds
+setInterval(() => {
+  pollAndStoreIntraday();
+}, 60 * 1000);
+
+// Trigger an immediate poll on startup
+pollAndStoreIntraday().catch(() => { /* ignore */ });
+
+// Expose intraday endpoint that returns minute OHLC candles
+app.get('/api/intraday/:symbol', async (req, res) => {
+  const symbol = (req.params.symbol || '').toUpperCase();
+  if (!symbol) return res.status(400).json({ error: 'Symbol required' });
+  try {
+    const dateParam = req.query.date;
+    if (dateParam && typeof dateParam === 'string') {
+      // First try the collector file (today's live data)
+      const todayStr = new Date().toISOString().slice(0, 10);
+      if (dateParam === todayStr) {
+        const samples = loadSamples(symbol);
+        if (samples.length) {
+          const candles = buildMinuteCandles(samples);
+          return res.json({ symbol, data: candles, _meta: { source: 'collector', date: dateParam } });
+        }
+      }
+      // Then try backfilled file (format: NABIL-20260615.json)
+      const dateCompact = dateParam.replace(/-/g, '');
+      const filename = path.join(DATA_DIR, `${symbol}-${dateCompact}.json`);
+      if (fs.existsSync(filename)) {
+        const data = JSON.parse(fs.readFileSync(filename, 'utf8') || '[]');
+        return res.json({ symbol, data, _meta: { source: 'backfill', date: dateParam } });
+      }
+      return res.status(404).json({ error: 'No intraday data for requested date' });
+    }
+
+    const samples = loadSamples(symbol);
+    if (!samples.length) return res.status(404).json({ error: 'No intraday samples available' });
+    const candles = buildMinuteCandles(samples);
+    return res.json({ symbol, data: candles, _meta: { source: 'collector', ts: new Date().toISOString() } });
+  } catch (e) {
+    console.error('intraday endpoint error', e.message);
+    return res.status(500).json({ error: 'Internal error' });
+  }
+});
 
 // ─── Health check ────────────────────────────────────────────────
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
