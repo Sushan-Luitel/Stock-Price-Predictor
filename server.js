@@ -1,7 +1,6 @@
 import express from 'express';
 import cors from 'cors';
 import fetch from 'node-fetch';
-import * as cheerio from 'cheerio';
 import https from 'https';
 import fs from 'fs';
 import path from 'path';
@@ -22,7 +21,7 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
 function samplesFilePath(symbol) {
   // Sanitize symbol to remove invalid path characters (/, \, :, *, ?, ", <, >, |)
-  const sanitized = String(symbol).replace(/[\/\\:*?"<>|]/g, '').toUpperCase();
+  const sanitized = String(symbol).replace(/[\\:*?"<>|/]/g, '').toUpperCase();
   return path.join(DATA_DIR, `${sanitized}.json`);
 }
 

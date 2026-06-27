@@ -3,6 +3,7 @@ import axios from 'axios';
 import './App.css';
 import { StockDetailModal } from './components/StockDetailModal';
 import { useLiveCandleStream } from './hooks/useLiveCandleStream';
+import { HistoricalDailyChart } from './components/HistoricalDailyChart';
 
 interface StockData {
   name?: string;
@@ -493,6 +494,18 @@ const App: React.FC = () => {
                 <p>⏳ Loading stock data...</p>
               </div>
             )}
+          </div>
+        </section>
+
+        {/* Historical Daily Candle Chart */}
+        <section className="chart-section">
+          <div className="section-header">
+            <h2>Historical Daily Candle Chart</h2>
+            <span className="section-badge">Backfill Data</span>
+          </div>
+
+          <div className="chart-demo-card">
+            <HistoricalDailyChart selectedSymbol={selectedDetailStock ?? ''} />
           </div>
         </section>
 

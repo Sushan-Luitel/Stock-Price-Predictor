@@ -1,0 +1,60 @@
+.historical-chart-card {
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.18);
+}
+
+.historical-chart-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.historical-chart-label {
+  color: #e2e8f0;
+  font-weight: 600;
+  margin-right: 12px;
+}
+
+.historical-chart-select {
+  min-width: 240px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: #0b1120;
+  color: #e2e8f0;
+}
+
+.historical-chart-content {
+  min-height: 460px;
+  position: relative;
+}
+
+.historical-chart-container {
+  width: 100%;
+  min-height: 420px;
+}
+
+.historical-chart-loading,
+.historical-chart-empty,
+.historical-chart-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #cbd5e1;
+  font-size: 1rem;
+  background: rgba(15, 23, 42, 0.85);
+  border-radius: 14px;
+  text-align: center;
+  padding: 20px;
+}
+
+.historical-chart-error {
+  color: #fca5a5;
+}

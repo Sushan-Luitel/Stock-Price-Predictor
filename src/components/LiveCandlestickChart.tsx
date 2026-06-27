@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CandlestickSeries, ColorType, LineSeries, createChart } from 'lightweight-charts';
-import { buildIntervalCandles, calcRSI } from '../lib/indicators';
-import { useLiveCandleStream } from '../hooks/useLiveCandleStream';
+import { fetchDailyCandles, DailyCandle } from '../api/candlesApi';
+import { buildIntervalCandles, calcRSI, CandlePoint } from '../lib/indicators';
 import '../styles/LiveCandlestickChart.css';
 
 interface Props {
@@ -82,10 +82,12 @@ const formatMarketOpenMessage = (nextOpen: Date): string => {
 };
 
 export const LiveCandlestickChart: React.FC<Props> = ({ selectedSymbol, onSymbolChange, showControls = true }) => {
-  const { latestStocks, candlesBySymbol, connectionStatus, updatedAt, fetchIntraday } = useLiveCandleStream();
   const [intervalSeconds, setIntervalSeconds] = useState<number>(60);
   const [nepalNow, setNepalNow] = useState<Date>(() => getNepalNow());
   const [chartReady, setChartReady] = useState(false);
+  const [dailyCandles, setDailyCandles] = useState<DailyCandle[]>([]);
+  const [loadingCandles, setLoadingCandles] = useState<boolean>(false);
+  const [candlesError, setCandlesError] = useState<string | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const mainChartContainerRef = useRef<HTMLDivElement | null>(null);
   const rsiChartContainerRef = useRef<HTMLDivElement | null>(null);
@@ -94,74 +96,49 @@ export const LiveCandlestickChart: React.FC<Props> = ({ selectedSymbol, onSymbol
   const candleSeriesRef = useRef<any>(null);
   const rsiSeriesRef = useRef<any>(null);
   const marketOpen = useMemo(() => isMarketOpen(nepalNow), [nepalNow]);
-  const nextOpen = useMemo(() => getNextMarketOpen(nepalNow), [nepalNow]);
-  const nextOpenMessage = useMemo(() => formatMarketOpenMessage(nextOpen), [nextOpen]);
+
 
   useEffect(() => {
     const timer = window.setInterval(() => setNepalNow(getNepalNow()), 60000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const symbolOptions = useMemo(() => {
-    const seen = new Set<string>();
-
-    return latestStocks
-      .map((stock) => getSymbolLabel(stock))
-      .filter((symbol) => {
-        if (!symbol || seen.has(symbol)) {
-          return false;
-        }
-
-        seen.add(symbol);
-        return true;
-      });
-  }, [latestStocks]);
+  const symbolOptions: string[] = [];
+  const baseCandles = selectedSymbol ? dailyCandles : [];
 
   useEffect(() => {
-    if (!selectedSymbol && symbolOptions.length > 0 && onSymbolChange) {
-      onSymbolChange(symbolOptions[0]);
+    if (!selectedSymbol) {
+      setDailyCandles([]);
+      setCandlesError(null);
+      return;
     }
-  }, [selectedSymbol, symbolOptions, onSymbolChange]);
 
-  const selectedSnapshot = latestStocks.find((stock) => getSymbolLabel(stock) === selectedSymbol) || null;
-  const baseCandles = selectedSymbol ? candlesBySymbol[selectedSymbol] ?? [] : [];
-
-  // Fetch intraday minute candles from collector when symbol selected and no candles present
-  useEffect(() => {
-    if (!selectedSymbol) return;
-    let mounted = true;
-    const existing = candlesBySymbol[selectedSymbol];
-    if (!existing || existing.length === 0) {
-      // choose which date to request: if market is open or just closed, ask for today,
-      // otherwise request previous trading day
-      const nepalNowLocal = getNepalNow();
-      const minutes = nepalNowLocal.getHours() * 60 + nepalNowLocal.getMinutes();
-
-      const getPrevTradingDay = (d: Date): Date => {
-        const prev = new Date(d.getTime());
-        prev.setDate(prev.getDate() - 1);
-        while (prev.getDay() === 0 || prev.getDay() === 6) {
-          prev.setDate(prev.getDate() - 1);
+    let isMounted = true;
+    const loadHistory = async () => {
+      setLoadingCandles(true);
+      setCandlesError(null);
+      try {
+        const result = await fetchDailyCandles(selectedSymbol);
+        if (!isMounted) return;
+        setDailyCandles(result);
+      } catch (err) {
+        if (!isMounted) return;
+        setDailyCandles([]);
+        setCandlesError((err as Error).message || `Failed to load history for ${selectedSymbol}`);
+      } finally {
+        if (isMounted) {
+          setLoadingCandles(false);
         }
-        return prev;
-      };
+      }
+    };
 
-      const dateToRequest = (minutes >= 660 && minutes < 900) || minutes >= 900 ? nepalNowLocal : getPrevTradingDay(nepalNowLocal);
-      const dateStr = dateToRequest.toISOString().slice(0, 10);
+    loadHistory();
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedSymbol]);
 
-      fetchIntraday(selectedSymbol, dateStr).then((ok) => {
-        if (!mounted && ok) return;
-        // if backfill empty and we requested today, try previous trading day
-        if (!ok && dateToRequest.toISOString().slice(0,10) === nepalNowLocal.toISOString().slice(0,10)) {
-          const prev = getPrevTradingDay(nepalNowLocal);
-          const prevStr = prev.toISOString().slice(0,10);
-          fetchIntraday(selectedSymbol, prevStr).catch(() => { /* ignore */ });
-        }
-      }).catch(() => { /* ignore */ });
-    }
-    return () => { mounted = false; };
-  }, [selectedSymbol, candlesBySymbol, fetchIntraday]);
-  const chartCandles = useMemo(() => buildIntervalCandles(baseCandles, intervalSeconds), [baseCandles, intervalSeconds]);
+  const chartCandles = useMemo(() => baseCandles, [baseCandles]);
   const rsiData = useMemo(() => calcRSI(chartCandles, 14), [chartCandles]);
 
   // Chart initialization - uses a cleanup-and-recreate pattern to handle
@@ -330,39 +307,31 @@ export const LiveCandlestickChart: React.FC<Props> = ({ selectedSymbol, onSymbol
     try {
       candleSeriesRef.current.setData(chartCandles);
       rsiSeriesRef.current.setData(rsiData);
-
-      if (marketOpen) {
-        mainChartRef.current?.timeScale().scrollToRealTime();
-        rsiChartRef.current?.timeScale().scrollToRealTime();
-      } else if (chartCandles.length > 0) {
+      if (chartCandles.length > 0) {
         mainChartRef.current?.timeScale().fitContent();
         rsiChartRef.current?.timeScale().fitContent();
       }
     } catch (err) {
       console.error('Failed to update chart data:', err);
     }
-  }, [chartReady, chartCandles, rsiData, marketOpen]);
+  }, [chartReady, chartCandles, rsiData]);
 
-  const connectionLabel =
-    marketOpen
-      ? connectionStatus === 'connected'
-        ? 'Live'
-        : connectionStatus === 'connecting'
-          ? 'Connecting'
-          : 'Offline'
-      : 'Closed';
-
-  const statusMessage = updatedAt
-    ? `${marketOpen ? 'Updated' : 'Last updated'} ${new Date(updatedAt).toLocaleTimeString('en-US', { timeZone: 'Asia/Kathmandu' })}`
-    : !marketOpen
-      ? nextOpenMessage
-      : 'Waiting for live updates...';
+  const connectionLabel = selectedSymbol ? 'Historical' : 'No symbol selected';
+  const statusMessage = selectedSymbol
+    ? loadingCandles
+      ? 'Loading historical daily candles...'
+      : candlesError
+        ? candlesError
+        : chartCandles.length > 0
+          ? `Showing daily history for ${selectedSymbol}`
+          : 'No candle history available for this symbol.'
+    : 'Select a company to load daily history.';
 
   return (
     <section className="live-chart-section">
       <div className="section-header">
-        <h2>Live Candlestick Chart</h2>
-        <span className={`section-badge chart-status-${connectionStatus}`}>{connectionLabel}</span>
+        <h2>Historical Daily Candle Chart</h2>
+        <span className="section-badge">{connectionLabel}</span>
       </div>
 
       <div className="live-chart-toolbar">
@@ -402,9 +371,7 @@ export const LiveCandlestickChart: React.FC<Props> = ({ selectedSymbol, onSymbol
       </div>
 
       <div className="live-chart-meta">
-        <span>
-          {selectedSnapshot?.companyName || selectedSnapshot?.name || selectedSymbol || 'No company selected'}
-        </span>
+        <span>{selectedSymbol || 'No company selected'}</span>
         <span>{statusMessage}</span>
       </div>
 
@@ -415,7 +382,7 @@ export const LiveCandlestickChart: React.FC<Props> = ({ selectedSymbol, onSymbol
           <div className="chart-empty-state">
             <>
               <h3>Select a company to view the chart</h3>
-              <p>The chart follows the live websocket stream and builds OHLC candles from incoming snapshots.</p>
+              <p>The chart displays historical daily candles from your backfilled dataset.</p>
             </>
           </div>
         )}
