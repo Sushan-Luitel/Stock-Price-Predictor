@@ -49,13 +49,43 @@ interface StockDetail {
   avgPrice30: number | null;
   priceChange1Year: number | null;
   historicalData: Array<{ date: string; price: number; volume: number }>;
-  _meta: { source: string; ts: string };
+  _meta?: { source?: string; ts?: string };
 }
 
 interface Props {
   symbol: string | null;
   isOpen: boolean;
   onClose: () => void;
+}
+
+/* ─── Error Boundary for Chart ─────────────────────────────────── */
+class ChartErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('Chart rendering error:', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="chart-error-fallback">
+          <p>⚠️ Chart could not be loaded.</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) => {
@@ -71,6 +101,9 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
     if (!isOpen || !symbol) return;
     setLoading(true);
     setError(null);
+    setStock(null);
+    setPredictionResult(null);
+    setPredictionError(null);
 
     const fetchStockDetail = async () => {
       try {
@@ -116,19 +149,19 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
 
   if (!isOpen) return null;
 
-  const getChangeColor = (value: number) => {
-    if (!value) return '#999';
+  const getChangeColor = (value: number | undefined | null) => {
+    if (value == null || !value) return '#999';
     return value >= 0 ? '#10b981' : '#ef4444';
   };
 
-  const formatNumber = (num: number | string | null) => {
+  const formatNumber = (num: number | string | null | undefined) => {
     if (num == null) return '-';
     const n = Number(num);
     if (isNaN(n)) return '-';
     return n.toFixed(2);
   };
 
-  const formatVolume = (num: number | string | null) => {
+  const formatVolume = (num: number | string | null | undefined) => {
     if (num == null) return '-';
     const n = Number(num);
     if (isNaN(n)) return '-';
@@ -137,7 +170,7 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
     return n.toLocaleString();
   };
 
-  const formatCurrency = (num: number | string | null) => {
+  const formatCurrency = (num: number | string | null | undefined) => {
     if (num == null) return '-';
     const n = Number(num);
     if (isNaN(n)) return '-';
@@ -147,11 +180,12 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
   };
 
   const renderMetricCard = (
+    key: string,
     label: string,
     value: React.ReactNode,
     color?: string,
   ) => (
-    <div className="metric-card">
+    <div key={key} className="metric-card">
       <span className="metric-label">{label}</span>
       <span className="metric-value" style={color ? { color } : undefined}>
         {value}
@@ -160,12 +194,12 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
   );
 
   // Extract values for conditional rendering
-  const marketCap = stock?.marketCap != null;
-  const peRatio = stock?.peRatio != null;
-  const eps = stock?.eps != null;
-  const beta = stock?.beta != null;
-  const bvps = stock?.bvps != null;
-  const pbRatio = stock?.pbRatio != null;
+  const hasMarketCap = stock?.marketCap != null;
+  const hasPeRatio = stock?.peRatio != null;
+  const hasEps = stock?.eps != null;
+  const hasBeta = stock?.beta != null;
+  const hasBvps = stock?.bvps != null;
+  const hasPbRatio = stock?.pbRatio != null;
 
   const todaySummaryCards = [
     { label: 'Open', value: `₨ ${formatNumber(stock?.openPrice)}` },
@@ -177,12 +211,12 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
   ];
 
   const financialCards = [
-    marketCap && { label: 'Market Cap', value: formatCurrency(stock.marketCap) },
-    peRatio && { label: 'P/E Ratio', value: formatNumber(stock.peRatio) },
-    eps && { label: 'EPS', value: `₨ ${formatNumber(stock.eps)}` },
-    beta && { label: 'Beta', value: formatNumber(stock.beta) },
-    bvps && { label: 'BVPS', value: `₨ ${formatNumber(stock.bvps)}` },
-    pbRatio && { label: 'P/B Ratio', value: formatNumber(stock.pbRatio) },
+    hasMarketCap && { label: 'Market Cap', value: formatCurrency(stock!.marketCap) },
+    hasPeRatio && { label: 'P/E Ratio', value: formatNumber(stock!.peRatio) },
+    hasEps && { label: 'EPS', value: `₨ ${formatNumber(stock!.eps)}` },
+    hasBeta && { label: 'Beta', value: formatNumber(stock!.beta) },
+    hasBvps && { label: 'BVPS', value: `₨ ${formatNumber(stock!.bvps)}` },
+    hasPbRatio && { label: 'P/B Ratio', value: formatNumber(stock!.pbRatio) },
   ].filter(Boolean) as Array<{ label: string; value: string }>;
 
   const marketInfoCards = [
@@ -201,6 +235,10 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
     stock?.dividend != null && { label: 'Dividend', value: `₨ ${formatNumber(stock.dividend)}`, color: '#10b981' },
     stock?.bonus != null && { label: 'Bonus', value: stock.bonus || 'N/A', color: '#10b981' },
   ].filter(Boolean) as Array<{ label: string; value: string; color?: string }>;
+
+  // Safe access for _meta fields - prevents crash if _meta is undefined
+  const metaSource = stock?._meta?.source ?? 'unknown';
+  const metaTs = stock?._meta?.ts ?? new Date().toISOString();
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -244,15 +282,15 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
               <div className="price-display">
                 <span className="current-price">₨ {formatNumber(stock.lastPrice)}</span>
                 <span 
-                  className={`price-change ${stock.pointChange >= 0 ? 'positive' : 'negative'}`}
+                  className={`price-change ${(stock.pointChange ?? 0) >= 0 ? 'positive' : 'negative'}`}
                   style={{ color: getChangeColor(stock.pointChange) }}
                 >
-                  {stock.pointChange >= 0 ? '▲' : '▼'} {formatNumber(Math.abs(stock.pointChange))}
-                  {' '}({stock.percentChange >= 0 ? '+' : ''}{formatNumber(stock.percentChange)}%)
+                  {(stock.pointChange ?? 0) >= 0 ? '▲' : '▼'} {formatNumber(Math.abs(stock.pointChange ?? 0))}
+                  {' '}({(stock.percentChange ?? 0) >= 0 ? '+' : ''}{formatNumber(stock.percentChange)}%)
                 </span>
               </div>
               <p className="price-time">
-                {stock._meta.source === 'nepalipaisa' ? '🟢 Live' : '🟡 Cached'} · {new Date(stock._meta.ts).toLocaleTimeString('en-US', {
+                {metaSource === 'nepalipaisa' ? '🟢 Live' : '🟡 Cached'} · {new Date(metaTs).toLocaleTimeString('en-US', {
                   timeZone: 'Asia/Kathmandu',
                   hour: '2-digit',
                   minute: '2-digit',
@@ -274,23 +312,23 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
               )}
             </div>
 
-            {marketOpen && (
-              /* Live Chart Section */
-              <div className="chart-section modal-chart-section">
-                <h3>📉 Live Candlestick Chart</h3>
+            {/* Candlestick Chart - always shown, not gated by marketOpen */}
+            <div className="chart-section modal-chart-section">
+              <h3>📉 {marketOpen ? 'Live ' : ''}Candlestick Chart</h3>
+              <ChartErrorBoundary>
                 <LiveCandlestickChart
-                  selectedSymbol={symbol}
+                  selectedSymbol={symbol || ''}
                   onSymbolChange={() => {}}
                   showControls={false}
                 />
-              </div>
-            )}
+              </ChartErrorBoundary>
+            </div>
 
             {/* Today's Summary */}
             <div className="financial-section">
               <h3>📈 Market Summary - Today</h3>
               <div className="metrics-grid">
-                {todaySummaryCards.map((card) => renderMetricCard(card.label, card.value, card.color))}
+                {todaySummaryCards.map((card) => renderMetricCard(card.label, card.label, card.value, card.color))}
               </div>
             </div>
 
@@ -299,7 +337,7 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
               <div className="financial-section">
                 <h3>📋 Financial Metrics</h3>
                 <div className="metrics-grid">
-                  {financialCards.map((card) => renderMetricCard(card.label, card.value))}
+                  {financialCards.map((card) => renderMetricCard(card.label, card.label, card.value))}
                 </div>
               </div>
             )}
@@ -309,7 +347,7 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
               <div className="financial-section">
                 <h3>📊 Market Information</h3>
                 <div className="metrics-grid">
-                  {marketInfoCards.map((card) => renderMetricCard(card.label, card.value, card.color))}
+                  {marketInfoCards.map((card) => renderMetricCard(card.label, card.label, card.value, card.color))}
                 </div>
               </div>
             )}
@@ -319,7 +357,7 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
               <div className="dividend-section">
                 <h3>🎁 Dividend & Bonus</h3>
                 <div className="metrics-grid">
-                  {dividendCards.map((card) => renderMetricCard(card.label, card.value, card.color))}
+                  {dividendCards.map((card) => renderMetricCard(card.label, card.label, card.value, card.color))}
                 </div>
               </div>
             )}

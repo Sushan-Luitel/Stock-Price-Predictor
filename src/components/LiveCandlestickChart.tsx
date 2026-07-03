@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CandlestickSeries, ColorType, LineSeries, createChart } from 'lightweight-charts';
-import { buildIntervalCandles, calcRSI } from '../lib/indicators';
-import { useLiveCandleStream } from '../hooks/useLiveCandleStream';
+import { fetchDailyCandles, DailyCandle } from '../api/candlesApi';
+import { buildIntervalCandles, calcRSI, CandlePoint } from '../lib/indicators';
 import '../styles/LiveCandlestickChart.css';
 
 interface Props {
@@ -29,18 +29,18 @@ const getNepalNow = (): Date => {
 };
 
 const isMarketOpen = (nepalNow: Date): boolean => {
-  const day = nepalNow.getUTCDay();
-  const minutes = nepalNow.getUTCHours() * 60 + nepalNow.getUTCMinutes();
+  const day = nepalNow.getDay();
+  const minutes = nepalNow.getHours() * 60 + nepalNow.getMinutes();
   return day >= 1 && day <= 5 && minutes >= 660 && minutes < 900;
 };
 
 const getNextMarketOpen = (nepalNow: Date): Date => {
   const nextOpen = new Date(nepalNow.getTime());
-  nextOpen.setUTCSeconds(0, 0);
-  nextOpen.setUTCHours(11, 0, 0, 0);
+  nextOpen.setSeconds(0, 0);
+  nextOpen.setHours(11, 0, 0, 0);
 
-  const day = nepalNow.getUTCDay();
-  const minutes = nepalNow.getUTCHours() * 60 + nepalNow.getUTCMinutes();
+  const day = nepalNow.getDay();
+  const minutes = nepalNow.getHours() * 60 + nepalNow.getMinutes();
   const shouldMoveForward = day === 0 || day === 6 || minutes >= 900;
 
   if (!shouldMoveForward && minutes < 660) {
@@ -48,22 +48,22 @@ const getNextMarketOpen = (nepalNow: Date): Date => {
   }
 
   if (day === 5 && minutes >= 900) {
-    nextOpen.setUTCDate(nextOpen.getUTCDate() + 3);
+    nextOpen.setDate(nextOpen.getDate() + 3);
     return nextOpen;
   }
 
   if (day === 6) {
-    nextOpen.setUTCDate(nextOpen.getUTCDate() + 2);
+    nextOpen.setDate(nextOpen.getDate() + 2);
     return nextOpen;
   }
 
   if (day === 0) {
-    nextOpen.setUTCDate(nextOpen.getUTCDate() + 1);
+    nextOpen.setDate(nextOpen.getDate() + 1);
     return nextOpen;
   }
 
   if (minutes >= 900) {
-    nextOpen.setUTCDate(nextOpen.getUTCDate() + 1);
+    nextOpen.setDate(nextOpen.getDate() + 1);
     return nextOpen;
   }
 
@@ -82,9 +82,12 @@ const formatMarketOpenMessage = (nextOpen: Date): string => {
 };
 
 export const LiveCandlestickChart: React.FC<Props> = ({ selectedSymbol, onSymbolChange, showControls = true }) => {
-  const { latestStocks, candlesBySymbol, connectionStatus, updatedAt } = useLiveCandleStream();
   const [intervalSeconds, setIntervalSeconds] = useState<number>(60);
   const [nepalNow, setNepalNow] = useState<Date>(() => getNepalNow());
+  const [chartReady, setChartReady] = useState(false);
+  const [dailyCandles, setDailyCandles] = useState<DailyCandle[]>([]);
+  const [loadingCandles, setLoadingCandles] = useState<boolean>(false);
+  const [candlesError, setCandlesError] = useState<string | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const mainChartContainerRef = useRef<HTMLDivElement | null>(null);
   const rsiChartContainerRef = useRef<HTMLDivElement | null>(null);
@@ -93,180 +96,242 @@ export const LiveCandlestickChart: React.FC<Props> = ({ selectedSymbol, onSymbol
   const candleSeriesRef = useRef<any>(null);
   const rsiSeriesRef = useRef<any>(null);
   const marketOpen = useMemo(() => isMarketOpen(nepalNow), [nepalNow]);
-  const nextOpen = useMemo(() => getNextMarketOpen(nepalNow), [nepalNow]);
-  const nextOpenMessage = useMemo(() => formatMarketOpenMessage(nextOpen), [nextOpen]);
+
 
   useEffect(() => {
     const timer = window.setInterval(() => setNepalNow(getNepalNow()), 60000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const symbolOptions = useMemo(() => {
-    const seen = new Set<string>();
+  const symbolOptions: string[] = [];
+  const baseCandles = selectedSymbol ? dailyCandles : [];
 
-    return latestStocks
-      .map((stock) => getSymbolLabel(stock))
-      .filter((symbol) => {
-        if (!symbol || seen.has(symbol)) {
-          return false;
+  useEffect(() => {
+    if (!selectedSymbol) {
+      setDailyCandles([]);
+      setCandlesError(null);
+      return;
+    }
+
+    let isMounted = true;
+    const loadHistory = async () => {
+      setLoadingCandles(true);
+      setCandlesError(null);
+      try {
+        const result = await fetchDailyCandles(selectedSymbol);
+        if (!isMounted) return;
+        setDailyCandles(result);
+      } catch (err) {
+        if (!isMounted) return;
+        setDailyCandles([]);
+        setCandlesError((err as Error).message || `Failed to load history for ${selectedSymbol}`);
+      } finally {
+        if (isMounted) {
+          setLoadingCandles(false);
         }
-
-        seen.add(symbol);
-        return true;
-      });
-  }, [latestStocks]);
-
-  useEffect(() => {
-    if (!selectedSymbol && symbolOptions.length > 0 && onSymbolChange) {
-      onSymbolChange(symbolOptions[0]);
-    }
-  }, [selectedSymbol, symbolOptions, onSymbolChange]);
-
-  const selectedSnapshot = latestStocks.find((stock) => getSymbolLabel(stock) === selectedSymbol) || null;
-  const baseCandles = selectedSymbol ? candlesBySymbol[selectedSymbol] ?? [] : [];
-  const chartCandles = useMemo(() => buildIntervalCandles(baseCandles, intervalSeconds), [baseCandles, intervalSeconds]);
-  const rsiData = useMemo(() => calcRSI(chartCandles, 14), [chartCandles]);
-
-  useEffect(() => {
-    if (!wrapperRef.current) {
-      return;
-    }
-
-    if (!mainChartContainerRef.current || !rsiChartContainerRef.current) {
-      return;
-    }
-
-    const width = wrapperRef.current.clientWidth;
-    const commonLayout = {
-      background: { type: ColorType.Solid, color: '#0b1220' },
-      textColor: '#cbd5e1',
-    };
-    const commonGrid = {
-      vertLines: { color: 'rgba(148, 163, 184, 0.08)' },
-      horzLines: { color: 'rgba(148, 163, 184, 0.08)' },
-    };
-
-    const mainChart = createChart(mainChartContainerRef.current, {
-      width,
-      height: 360,
-      layout: commonLayout,
-      grid: commonGrid,
-      rightPriceScale: { borderVisible: false },
-      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
-      crosshair: {
-        vertLine: { color: 'rgba(148, 163, 184, 0.28)', width: 1 },
-        horzLine: { color: 'rgba(148, 163, 184, 0.28)', width: 1 },
-      },
-    });
-
-    const rsiChart = createChart(rsiChartContainerRef.current, {
-      width,
-      height: 180,
-      layout: commonLayout,
-      grid: commonGrid,
-      rightPriceScale: {
-        borderVisible: false,
-        scaleMargins: { top: 0.1, bottom: 0.1 },
-      },
-      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
-      crosshair: {
-        vertLine: { color: 'rgba(148, 163, 184, 0.28)', width: 1 },
-        horzLine: { color: 'rgba(148, 163, 184, 0.28)', width: 1 },
-      },
-    });
-
-    const candleSeries = mainChart.addSeries(CandlestickSeries, {
-      upColor: '#10b981',
-      downColor: '#ef4444',
-      borderUpColor: '#10b981',
-      borderDownColor: '#ef4444',
-      wickUpColor: '#10b981',
-      wickDownColor: '#ef4444',
-    });
-
-    const rsiSeries = rsiChart.addSeries(LineSeries, {
-      color: '#60a5fa',
-      lineWidth: 2,
-    });
-
-    rsiSeries.createPriceLine({
-      price: 70,
-      color: '#fb7185',
-      lineWidth: 1,
-      lineStyle: 2,
-      axisLabelVisible: true,
-      title: 'RSI 70',
-    });
-
-    rsiSeries.createPriceLine({
-      price: 30,
-      color: '#34d399',
-      lineWidth: 1,
-      lineStyle: 2,
-      axisLabelVisible: true,
-      title: 'RSI 30',
-    });
-
-    mainChartRef.current = mainChart;
-    rsiChartRef.current = rsiChart;
-    candleSeriesRef.current = candleSeries;
-    rsiSeriesRef.current = rsiSeries;
-
-    const syncRange = (range: any) => {
-      if (range) {
-        rsiChart.timeScale().setVisibleRange(range);
       }
     };
 
-    mainChart.timeScale().subscribeVisibleTimeRangeChange(syncRange);
+    loadHistory();
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedSymbol]);
 
-    const resizeObserver = new ResizeObserver(() => {
-      const newWidth = wrapperRef.current?.clientWidth || width;
-      mainChart.applyOptions({ width: newWidth });
-      rsiChart.applyOptions({ width: newWidth });
-    });
+  const chartCandles = useMemo(() => baseCandles, [baseCandles]);
+  const rsiData = useMemo(() => calcRSI(chartCandles, 14), [chartCandles]);
 
-    resizeObserver.observe(wrapperRef.current);
+  // Chart initialization - uses a cleanup-and-recreate pattern to handle
+  // remounting (e.g., inside a modal that opens/closes)
+  useEffect(() => {
+    let resizeObserver: ResizeObserver | null = null;
+    let syncRangeHandler: ((range: any) => void) | null = null;
+
+    // Small delay to ensure the DOM containers are laid out and have dimensions
+    const initTimer = window.setTimeout(() => {
+      try {
+        if (!wrapperRef.current || !mainChartContainerRef.current || !rsiChartContainerRef.current) {
+          return;
+        }
+
+        // Clean up any existing chart instances first
+        if (mainChartRef.current) {
+          try { mainChartRef.current.remove(); } catch { /* ignore */ }
+          mainChartRef.current = null;
+          candleSeriesRef.current = null;
+        }
+        if (rsiChartRef.current) {
+          try { rsiChartRef.current.remove(); } catch { /* ignore */ }
+          rsiChartRef.current = null;
+          rsiSeriesRef.current = null;
+        }
+
+        // Clear any leftover chart DOM content
+        mainChartContainerRef.current.innerHTML = '';
+        rsiChartContainerRef.current.innerHTML = '';
+
+        const width = wrapperRef.current.clientWidth || 600;
+        const commonLayout = {
+          background: { type: ColorType.Solid as const, color: '#0b1220' },
+          textColor: '#cbd5e1',
+        };
+        const commonGrid = {
+          vertLines: { color: 'rgba(148, 163, 184, 0.08)' },
+          horzLines: { color: 'rgba(148, 163, 184, 0.08)' },
+        };
+
+        const mainChart = createChart(mainChartContainerRef.current, {
+          width,
+          height: 360,
+          layout: commonLayout,
+          grid: commonGrid,
+          rightPriceScale: { borderVisible: false },
+          timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
+          crosshair: {
+            vertLine: { color: 'rgba(148, 163, 184, 0.28)', width: 1 },
+            horzLine: { color: 'rgba(148, 163, 184, 0.28)', width: 1 },
+          },
+        });
+
+        const rsiChart = createChart(rsiChartContainerRef.current, {
+          width,
+          height: 180,
+          layout: commonLayout,
+          grid: commonGrid,
+          rightPriceScale: {
+            borderVisible: false,
+            scaleMargins: { top: 0.1, bottom: 0.1 },
+          },
+          timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
+          crosshair: {
+            vertLine: { color: 'rgba(148, 163, 184, 0.28)', width: 1 },
+            horzLine: { color: 'rgba(148, 163, 184, 0.28)', width: 1 },
+          },
+        });
+
+        const candleSeries = mainChart.addSeries(CandlestickSeries, {
+          upColor: '#10b981',
+          downColor: '#ef4444',
+          borderUpColor: '#10b981',
+          borderDownColor: '#ef4444',
+          wickUpColor: '#10b981',
+          wickDownColor: '#ef4444',
+        });
+
+        const rsiSeries = rsiChart.addSeries(LineSeries, {
+          color: '#60a5fa',
+          lineWidth: 2,
+        });
+
+        rsiSeries.createPriceLine({
+          price: 70,
+          color: '#fb7185',
+          lineWidth: 1,
+          lineStyle: 2,
+          axisLabelVisible: true,
+          title: 'RSI 70',
+        });
+
+        rsiSeries.createPriceLine({
+          price: 30,
+          color: '#34d399',
+          lineWidth: 1,
+          lineStyle: 2,
+          axisLabelVisible: true,
+          title: 'RSI 30',
+        });
+
+        mainChartRef.current = mainChart;
+        rsiChartRef.current = rsiChart;
+        candleSeriesRef.current = candleSeries;
+        rsiSeriesRef.current = rsiSeries;
+        setChartReady(true);
+
+        syncRangeHandler = (range: any) => {
+          if (range && range.from != null && range.to != null) {
+            try {
+              rsiChart.timeScale().setVisibleRange(range);
+            } catch { /* ignore sync errors */ }
+          }
+        };
+
+        mainChart.timeScale().subscribeVisibleTimeRangeChange(syncRangeHandler);
+
+        resizeObserver = new ResizeObserver(() => {
+          const newWidth = wrapperRef.current?.clientWidth || width;
+          try {
+            mainChart.applyOptions({ width: newWidth });
+            rsiChart.applyOptions({ width: newWidth });
+          } catch { /* chart may already be removed */ }
+        });
+
+        resizeObserver.observe(wrapperRef.current);
+      } catch (err) {
+        console.error('Failed to initialize chart:', err);
+      }
+    }, 50); // 50ms delay to allow DOM layout
 
     return () => {
-      mainChart.timeScale().unsubscribeVisibleTimeRangeChange(syncRange);
-      resizeObserver.disconnect();
-      mainChart.remove();
-      rsiChart.remove();
-    };
-  }, []);
+      window.clearTimeout(initTimer);
 
+      // Disconnect the resize observer
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
+      }
+
+      // Clean up charts on unmount using refs (always up-to-date)
+      if (mainChartRef.current) {
+        if (syncRangeHandler) {
+          try { mainChartRef.current.timeScale().unsubscribeVisibleTimeRangeChange(syncRangeHandler); } catch { /* ignore */ }
+        }
+        try { mainChartRef.current.remove(); } catch { /* ignore */ }
+        mainChartRef.current = null;
+        candleSeriesRef.current = null;
+      }
+      if (rsiChartRef.current) {
+        try { rsiChartRef.current.remove(); } catch { /* ignore */ }
+        rsiChartRef.current = null;
+        rsiSeriesRef.current = null;
+      }
+      setChartReady(false);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Update chart data whenever candles or RSI data changes
   useEffect(() => {
-    if (!candleSeriesRef.current || !rsiSeriesRef.current) {
+    if (!chartReady || !candleSeriesRef.current || !rsiSeriesRef.current) {
       return;
     }
 
-    candleSeriesRef.current.setData(chartCandles);
-    rsiSeriesRef.current.setData(rsiData);
-    mainChartRef.current?.timeScale().scrollToRealTime();
-    rsiChartRef.current?.timeScale().scrollToRealTime();
-  }, [chartCandles, rsiData]);
+    try {
+      candleSeriesRef.current.setData(chartCandles);
+      rsiSeriesRef.current.setData(rsiData);
+      if (chartCandles.length > 0) {
+        mainChartRef.current?.timeScale().fitContent();
+        rsiChartRef.current?.timeScale().fitContent();
+      }
+    } catch (err) {
+      console.error('Failed to update chart data:', err);
+    }
+  }, [chartReady, chartCandles, rsiData]);
 
-  const connectionLabel =
-    !marketOpen
-      ? 'Closed'
-      : connectionStatus === 'connected'
-      ? 'Live'
-      : connectionStatus === 'connecting'
-        ? 'Connecting'
-        : 'Offline';
-
-  const statusMessage = !marketOpen
-    ? nextOpenMessage
-    : updatedAt
-      ? `Updated ${new Date(updatedAt).toLocaleTimeString('en-US', { timeZone: 'Asia/Kathmandu' })}`
-      : 'Waiting for live updates...';
+  const connectionLabel = selectedSymbol ? 'Historical' : 'No symbol selected';
+  const statusMessage = selectedSymbol
+    ? loadingCandles
+      ? 'Loading historical daily candles...'
+      : candlesError
+        ? candlesError
+        : chartCandles.length > 0
+          ? `Showing daily history for ${selectedSymbol}`
+          : 'No candle history available for this symbol.'
+    : 'Select a company to load daily history.';
 
   return (
     <section className="live-chart-section">
       <div className="section-header">
-        <h2>Live Candlestick Chart</h2>
-        <span className={`section-badge chart-status-${connectionStatus}`}>{connectionLabel}</span>
+        <h2>Historical Daily Candle Chart</h2>
+        <span className="section-badge">{connectionLabel}</span>
       </div>
 
       <div className="live-chart-toolbar">
@@ -306,28 +371,19 @@ export const LiveCandlestickChart: React.FC<Props> = ({ selectedSymbol, onSymbol
       </div>
 
       <div className="live-chart-meta">
-        <span>
-          {selectedSnapshot?.companyName || selectedSnapshot?.name || selectedSymbol || 'No company selected'}
-        </span>
+        <span>{selectedSymbol || 'No company selected'}</span>
         <span>{statusMessage}</span>
       </div>
 
       <div className="chart-shell" ref={wrapperRef}>
         <div className="chart-panel chart-main" ref={mainChartContainerRef}></div>
         <div className="chart-panel chart-rsi" ref={rsiChartContainerRef}></div>
-        {(!selectedSymbol || chartCandles.length === 0) && (
+        {!selectedSymbol && (
           <div className="chart-empty-state">
-            {marketOpen ? (
-              <>
-                <h3>Select a company to view live candles</h3>
-                <p>The chart follows the live websocket stream and builds OHLC candles from incoming snapshots.</p>
-              </>
-            ) : (
-              <>
-                <h3>Market is closed</h3>
-                <p>{nextOpenMessage}</p>
-              </>
-            )}
+            <>
+              <h3>Select a company to view the chart</h3>
+              <p>The chart displays historical daily candles from your backfilled dataset.</p>
+            </>
           </div>
         )}
       </div>

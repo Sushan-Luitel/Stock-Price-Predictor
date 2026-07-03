@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './App.css';
 import { StockDetailModal } from './components/StockDetailModal';
+import { useLiveCandleStream } from './hooks/useLiveCandleStream';
+import { HistoricalDailyChart } from './components/HistoricalDailyChart';
 
 interface StockData {
   name?: string;
@@ -52,6 +54,7 @@ type SortDirection = 'asc' | 'desc';
 
 const App: React.FC = () => {
   const [stocks, setStocks] = useState<StockData[]>([]);
+  const [hasTableApiStocks, setHasTableApiStocks] = useState<boolean>(false);
   const [selectedStock, setSelectedStock] = useState<string>('');
   const [prediction, setPrediction] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
@@ -61,6 +64,7 @@ const App: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const { latestStocks } = useLiveCandleStream();
 
   const getNepalTime = (): Date => {
     const now = new Date();
@@ -93,6 +97,7 @@ const App: React.FC = () => {
     try {
       const response = await axios.get('http://localhost:3001/api/today-price');
       const stocksData = response.data.data || [];
+      setHasTableApiStocks(stocksData.length > 0);
       setStocks(stocksData);
     } catch (error) {
       console.error('Error fetching stocks:', error);
@@ -118,6 +123,23 @@ const App: React.FC = () => {
     }, 5000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    if (hasTableApiStocks || latestStocks.length === 0) {
+      return;
+    }
+
+    setStocks(
+      latestStocks.map((stock) => ({
+        name: stock.name || stock.symbol,
+        symbol: stock.symbol,
+        companyName: stock.companyName || stock.name || stock.symbol,
+        price: stock.price ?? stock.lastTradedPrice,
+        lastTradedPrice: stock.lastTradedPrice ?? stock.price,
+        tradedQuantity: stock.tradedQuantity ?? stock.volume,
+      }))
+    );
+  }, [hasTableApiStocks, latestStocks]);
 
   const handlePredict = async (): Promise<void> => {
     if (!selectedStock) return;
@@ -441,6 +463,18 @@ const App: React.FC = () => {
             ) : (
               <p>🕳 Loading stock data...</p>
             )}
+          </div>
+        </section>
+
+        {/* Historical Daily Candle Chart */}
+        <section className="chart-section">
+          <div className="section-header">
+            <h2>Historical Daily Candle Chart</h2>
+            <span className="section-badge">Backfill Data</span>
+          </div>
+
+          <div className="chart-demo-card">
+            <HistoricalDailyChart selectedSymbol={selectedDetailStock ?? ''} />
           </div>
         </section>
 

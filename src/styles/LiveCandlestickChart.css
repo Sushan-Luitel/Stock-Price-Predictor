@@ -148,6 +148,33 @@
   color: #fca5a5;
 }
 
+/* ─── Chart Error Fallback ─── */
+.chart-error-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.06);
+  border: 1px solid rgba(239, 68, 68, 0.15);
+  border-radius: 14px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.chart-error-fallback p {
+  margin: 0;
+}
+
+/* ─── Modal Chart Section overrides ─── */
+.modal-chart-section .live-chart-section {
+  margin-bottom: 24px;
+}
+
+.modal-chart-section .chart-shell {
+  min-height: 400px;
+}
+
 @media (max-width: 768px) {
   .live-chart-selector {
     min-width: 100%;

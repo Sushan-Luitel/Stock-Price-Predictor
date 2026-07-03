@@ -1,111 +1,103 @@
 # Stock Price Predictor
 
-This project is a NEPSE stock dashboard and prediction system. The active app is split into a Vite React frontend, a Node proxy for live market data, a Flask prediction backend, and an optional FastAPI live-stream service.
+A working NEPSE dashboard and historical candle viewer built with React, Vite, and a local Flask backend.
 
-This README is the single project guide in the repository.
+## Current Focus
 
-## What The Project Does
+- Click a company row in the stock table to render that symbol's historical daily candle chart.
+- The historical chart is powered by local JSON backfill data in `data/daily/`.
+- A Flask backend serves daily candle history through `backend/app.py`.
+- `server.js` provides the frontend proxy for live market endpoints.
 
-- Shows live NEPSE index data and stock prices in the browser.
-- Fetches market data through a local proxy instead of calling public APIs from the frontend.
-- Sends prediction requests to a Flask backend.
-- Supports a stream service for polling or WebSocket-based stock updates.
+## Project Structure
 
-## Active Services
+- `src/`
+  - `App.tsx` � main dashboard UI and stock table.
+  - `components/HistoricalDailyChart.tsx` � historical daily candle chart component.
+  - `components/LiveCandlestickChart.tsx` � chart component used inside the stock detail modal.
+  - `components/StockDetailModal.tsx` � stock detail modal and chart container.
+  - `api/candlesApi.ts` � frontend API helper for the Flask daily candle endpoint.
+  - `hooks/useLiveCandleStream.ts` � live candle stream hook for active market data.
+  - `styles/` � component styles.
 
-### Frontend
+- `backend/`
+  - `app.py` � Flask backend providing `/api/daily-candles` and other endpoints.
+  - `prod_app.py` � production Flask entrypoint used by Docker.
+  - `Dockerfile` � backend container build instructions.
+  - `requirements.txt` � backend Python dependencies.
+  - `db_api.py` � optional database blueprint for SQL storage.
 
-- Entry point: `src/main.jsx`
-- Main UI: `src/App.tsx`
-- Styling: `src/App.css` and `src/index.css`
-- Build system: Vite
+- `data/daily/` � backfilled daily candle JSON files used by the historical chart.
+- `server.js` � Node proxy for live market endpoints and intraday sample collection.
+- `docker-compose.yml` � optional Postgres + backend compose configuration.
 
-### Market Data Proxy
+## How to Run
 
-- File: `server.js`
-- Port: `3001`
-- Purpose: fetch and normalize live NEPSE / NepaliPaisa data for the frontend
+1. Install frontend dependencies:
+   ```bash
+   npm install
+   ```
 
-### Prediction Backend
+2. Start the local frontend and proxy:
+   ```bash
+   npm run dev
+   ```
 
-- File: `backend/app.py`
-- Port: `5000`
-- Purpose: exposes health, stock list, and prediction endpoints
+3. Start the Flask backend separately (if required):
+   ```bash
+   python backend/app.py
+   ```
 
-### Live Stream Service
-
-- File: `backend/live_stream.py`
-- Port: `8000`
-- Purpose: provides a stream-friendly stock snapshot API and WebSocket endpoint
-
-## Data Flow
-
-1. The React frontend loads in the browser from `src/main.jsx`.
-2. `src/App.tsx` polls `http://localhost:3001/api/live` for the NEPSE index.
-3. `src/App.tsx` polls `http://localhost:3001/api/today-price` for stock rows.
-4. When a row is clicked, the app requests detail data from `server.js` at `http://localhost:3001/api/stock-detail/:symbol`.
-5. Prediction actions call `http://localhost:5000/api/predict` in the Flask backend.
-6. The stream service can also pull from `http://localhost:5000/api/stocks` and broadcast snapshots over WebSocket.
-
-## Where The Data Comes From
-
-### Live market proxy sources
-
-`server.js` gets market data from external sources in this order:
-
-1. NepaliPaisa live APIs.
-2. Official NEPSE APIs as a fallback.
-
-### Prediction backend data
-
-`backend/app.py` currently exposes placeholder endpoints. The prediction route exists, but it does not yet return a trained model output.
-
-### Stream fallback data
-
-`backend/live_stream.py` can generate fallback sample stock rows if the configured source does not return data.
-
-## Current Folder Map
-
-- `src/` - active React frontend
-- `backend/` - Flask and FastAPI backend services plus ML utilities
-- `scraper/` - standalone scraper helper scripts
-- `server.js` - local market proxy
-- `README.md` - this guide
-
-## Important Endpoints
-
-- `GET /health` on `server.js` - proxy health check
-- `GET /api/live` on `server.js` - live NEPSE index
-- `GET /api/today-price` on `server.js` - live stock table
-- `GET /api/stock-detail/:symbol` on `server.js` - detailed stock metrics
-- `GET /api/health` on `backend/app.py` - backend health check
-- `GET /api/stocks` on `backend/app.py` - stock list placeholder
-- `POST /api/predict` on `backend/app.py` - prediction placeholder
-- `GET /api/health` on `backend/live_stream.py` - stream health check
-- `GET /api/stocks` on `backend/live_stream.py` - streamed stock snapshot
-- `WS /ws/stocks` on `backend/live_stream.py` - stock WebSocket stream
-
-## Run Notes
-
-- Start the frontend with the root Vite scripts in `package.json`.
-- Start the proxy with `node server.js`.
-- Start the Flask backend with `python backend/app.py`.
-- Start the stream service with `uvicorn backend.live_stream:app --reload --port 8000`.
-
-## Removed Duplicate Docs
-
-The old markdown files were removed to keep this repository easy to understand:
-
-- `PROJECT_ARCHITECTURE.md`
-- `PROJECT_COMPLETE.md`
-- `QUICK_START.md`
-- `SETUP_SUMMARY.md`
-- `TEAM_GUIDE.md`
-- `NEPSE_DASHBOARD.md`
-- `NEPSE_INTEGRATION.md`
-- `scraper/README.md`
+4. For production Docker usage:
+   ```bash
+   docker-compose up --build
+   ```
 
 ## Notes
 
-- The repository previously contained a duplicate standalone `frontend/` project. The active frontend now lives at the repository root in `src/`.
-- The prediction backend still needs a real model wired into `/api/predict`.
+- This repository now focuses on the live dashboard and historical daily candle chart path.
+- Unused/legacy artifacts such as `README_PROD.md`, `Documentation.pdf`, `APP_CONVERSION_EXAMPLE.js`, `test_setup.py`, `scripts/migrate-to-pg.js`, and `src/hooks/useNepseData.ts` have been removed.
+- The Flask daily candle endpoint expects local JSON files in `data/daily/{symbol}.json`.
+- A new backend endpoint supports appending or updating end-of-day daily candles for a symbol.
+
+## Daily candle update API
+
+- `POST /api/daily-candles`
+- Request body:
+  ```json
+  {
+    "symbol": "EBL",
+    "data": {
+      "time": 1714123200,
+      "open": 520.0,
+      "high": 530.0,
+      "low": 515.0,
+      "close": 527.0,
+      "volume": 18300
+    }
+  }
+  ```
+- This appends the candle if the timestamp is new, or updates the existing candle for that day.
+
+## Active Files
+
+- `src/App.tsx`
+- `src/components/HistoricalDailyChart.tsx`
+- `src/components/LiveCandlestickChart.tsx`
+- `src/components/StockDetailModal.tsx`
+- `src/api/candlesApi.ts`
+- `src/hooks/useLiveCandleStream.ts`
+- `backend/app.py`
+- `server.js`
+
+## Cleaned Files
+
+Removed files not used by the current UI/workflow:
+- `README_PROD.md`
+- `Documentation.pdf`
+- `APP_CONVERSION_EXAMPLE.js`
+- `test_setup.py`
+- `scripts/migrate-to-pg.js`
+- `src/hooks/useNepseData.ts`
+- `.nepse-cache.json`
+- empty directories: `lib/`, `src/types/`
