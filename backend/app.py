@@ -75,9 +75,9 @@ def load_models():
             models['random_forest'] = pickle.load(f)
         with open(f'{MODEL_DIR}/scaler.pkl', 'rb') as f:
             models['scaler'] = pickle.load(f)
-        print("✅ Models loaded successfully!")
+        print('Models loaded successfully!')
     except Exception as e:
-        print(f"❌ Error loading models: {e}")
+        print(f'Error loading models: {e}')
     return models
 
 models = load_models()
@@ -97,6 +97,111 @@ def prepare_features(df):
     df['Close_lag_2'] = df['close'].shift(2)
     df['Close_lag_3'] = df['close'].shift(3)
     return df.dropna()
+
+
+MODEL_FEATURES = [
+    'close',
+    'MA_20',
+    'MA_50',
+    'EMA_10',
+    'RSI',
+    'MACD',
+    'Close_lag_1',
+    'Close_lag_2',
+    'Close_lag_3',
+    'volume',
+]
+
+PREDICTION_CACHE = {}
+
+
+def prepare_training_features(df):
+    df = df.copy()
+    df['MA_20']       = df['close'].rolling(20).mean()
+    df['MA_50']       = df['close'].rolling(50).mean()
+    df['EMA_10']      = df['close'].ewm(span=10).mean()
+    delta             = df['close'].diff()
+    gain              = delta.where(delta > 0, 0).rolling(14).mean()
+    loss              = -delta.where(delta < 0, 0).rolling(14).mean()
+    df['RSI']         = 100 - (100 / (1 + gain / loss))
+    df['MACD']        = df['close'].ewm(span=12).mean() - df['close'].ewm(span=26).mean()
+    df['Close_lag_1'] = df['close'].shift(1)
+    df['Close_lag_2'] = df['close'].shift(2)
+    df['Close_lag_3'] = df['close'].shift(3)
+    df['Target']      = df['close'].shift(-1)
+    return df.dropna()
+
+
+def load_prediction_history(symbol: str):
+    csv_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'scraper', 'data', f'{symbol}.csv')
+    if os.path.exists(csv_path):
+        df = pd.read_csv(csv_path)
+        if 'date' in df.columns:
+            df['date'] = pd.to_datetime(df['date'], errors='coerce')
+        else:
+            df['date'] = pd.RangeIndex(start=0, stop=len(df), step=1)
+        return df
+
+    candles = load_daily_candles(symbol)
+    if not candles:
+        return None
+
+    df = pd.DataFrame(candles)
+    if df.empty or 'time' not in df.columns:
+        return None
+
+    df['date'] = pd.to_datetime(df['time'], unit='s', errors='coerce')
+    return df
+
+
+def get_prediction_artifacts(symbol: str):
+    cache_key = sanitize_symbol(symbol)
+    if cache_key in PREDICTION_CACHE:
+        return PREDICTION_CACHE[cache_key]
+
+    history = load_prediction_history(cache_key)
+    if history is None or history.empty:
+        return None
+
+    if 'close' not in history.columns:
+        return None
+
+    if 'volume' not in history.columns:
+        history['volume'] = 0
+
+    history['close'] = pd.to_numeric(history['close'], errors='coerce')
+    history['volume'] = pd.to_numeric(history['volume'], errors='coerce').fillna(0)
+    history = history.sort_values('date').reset_index(drop=True)
+
+    training_frame = prepare_training_features(history)
+    inference_frame = prepare_features(history)
+    if training_frame.empty or inference_frame.empty:
+        return None
+
+    from sklearn.ensemble import RandomForestRegressor
+    from sklearn.linear_model import LinearRegression
+    from sklearn.preprocessing import MinMaxScaler
+
+    scaler = MinMaxScaler()
+    X = training_frame[MODEL_FEATURES].values
+    y = training_frame['Target'].values
+    X_scaled = scaler.fit_transform(X)
+
+    models_local = {
+        'linear_regression': LinearRegression().fit(X_scaled, y),
+        'random_forest': RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1).fit(X_scaled, y),
+    }
+
+    latest_features = inference_frame[MODEL_FEATURES].iloc[-1].values.reshape(1, -1)
+    artifacts = {
+        'models': models_local,
+        'scaler': scaler,
+        'latest_scaled': scaler.transform(latest_features),
+        'current_price': float(inference_frame['close'].iloc[-1]),
+        'records': len(training_frame),
+    }
+    PREDICTION_CACHE[cache_key] = artifacts
+    return artifacts
 
 # ── Routes ───────────────────────────────────────────────────
 @app.route('/', methods=['GET'])
@@ -210,35 +315,19 @@ except Exception:
 def predict_stock():
     try:
         data = request.get_json()
-        symbol = data.get('symbol', 'NABIL')
+        symbol = (data.get('symbol') or 'NABIL').strip().upper()
         model_type = data.get('model', 'random_forest')
 
-        # Load historical data
-        csv_path = f'scraper/data/{symbol}.csv'
-        if not os.path.exists(csv_path):
+        artifacts = get_prediction_artifacts(symbol)
+        if artifacts is None:
             return jsonify({'status': 'error', 'message': f'No data for {symbol}'}), 404
 
-        df = pd.read_csv(csv_path)
-        df['date'] = pd.to_datetime(df['date'])
-        df = df.sort_values('date').reset_index(drop=True)
-
-        # Prepare features
-        df = prepare_features(df)
-
-        features = ['close', 'MA_20', 'MA_50', 'EMA_10', 'RSI', 'MACD',
-                    'Close_lag_1', 'Close_lag_2', 'Close_lag_3', 'volume']
-
-        # Get latest row for prediction
-        latest = df[features].iloc[-1].values.reshape(1, -1)
-        latest_scaled = models['scaler'].transform(latest)
-
-        # Predict
-        model = models.get(model_type)
+        model = artifacts['models'].get(model_type)
         if model is None:
             return jsonify({'status': 'error', 'message': 'Model not found'}), 400
 
-        predicted_price = float(model.predict(latest_scaled)[0])
-        current_price   = float(df['close'].iloc[-1])
+        predicted_price = float(model.predict(artifacts['latest_scaled'])[0])
+        current_price   = float(artifacts['current_price'])
         change          = predicted_price - current_price
         change_pct      = (change / current_price) * 100
 

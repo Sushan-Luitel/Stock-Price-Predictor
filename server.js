@@ -19,6 +19,224 @@ app.use(express.json());
 const DATA_DIR = path.join(process.cwd(), 'data', 'intraday');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
+// ─── Daily candle storage (used by the historical chart) ─────────────
+const DAILY_DIR = path.join(process.cwd(), 'data', 'daily');
+if (!fs.existsSync(DAILY_DIR)) fs.mkdirSync(DAILY_DIR, { recursive: true });
+
+const MARKET_TIME_ZONE = 'Asia/Kathmandu';
+const MARKET_CLOSE_HOUR = 15;
+const MARKET_CLOSE_MINUTE = 15;
+
+function getNepalDateParts(date = new Date()) {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: MARKET_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+
+  const parts = formatter.formatToParts(date);
+  const map = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return {
+    date: `${map.year}-${map.month}-${map.day}`,
+    hour: Number(map.hour || 0),
+    minute: Number(map.minute || 0),
+  };
+}
+
+function isAfterMarketClose(date = new Date()) {
+  const { hour, minute } = getNepalDateParts(date);
+  return hour > MARKET_CLOSE_HOUR || (hour === MARKET_CLOSE_HOUR && minute >= MARKET_CLOSE_MINUTE);
+}
+
+function getDailyFilePath(symbol) {
+  const sanitized = String(symbol).replace(/[\:*?"<>|/]/g, '').toUpperCase();
+  return path.join(DAILY_DIR, `${sanitized}.json`);
+}
+
+function loadDailyCandles(symbol) {
+  try {
+    const filePath = getDailyFilePath(symbol);
+    if (!fs.existsSync(filePath)) return [];
+    const text = fs.readFileSync(filePath, 'utf8');
+    return JSON.parse(text || '[]');
+  } catch (error) {
+    console.error('loadDailyCandles error', error.message);
+    return [];
+  }
+}
+
+function saveDailyCandles(symbol, candles) {
+  try {
+    const filePath = getDailyFilePath(symbol);
+    fs.writeFileSync(filePath, JSON.stringify(candles || []));
+  } catch (error) {
+    console.error('saveDailyCandles error', error.message);
+  }
+}
+
+function updateDailyManifest(symbols) {
+  try {
+    const manifestPath = path.join(DAILY_DIR, '_manifest.json');
+    const manifestSymbols = new Set();
+
+    if (fs.existsSync(manifestPath)) {
+      try {
+        const existing = JSON.parse(fs.readFileSync(manifestPath, 'utf8') || '{}');
+        if (Array.isArray(existing.symbols)) {
+          existing.symbols.forEach((symbol) => manifestSymbols.add(symbol));
+        }
+      } catch {
+        // Ignore malformed manifest and rebuild from scratch.
+      }
+    }
+
+    symbols.forEach((symbol) => manifestSymbols.add(symbol));
+
+    const normalized = Array.from(manifestSymbols)
+      .map((symbol) => String(symbol).trim().toUpperCase())
+      .filter(Boolean)
+      .sort();
+
+    const manifest = {
+      updatedAt: new Date().toISOString(),
+      total: normalized.length,
+      symbols: normalized,
+    };
+
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+  } catch (error) {
+    console.error('updateDailyManifest error', error.message);
+  }
+}
+
+function toUnixFromDateString(dateString) {
+  return Math.floor(new Date(`${dateString}T00:00:00Z`).getTime() / 1000);
+}
+
+function buildDailyCandleFromStock(stock, dateString) {
+  const open = Number(stock.openingPrice ?? stock.openPrice ?? stock.open ?? 0);
+  const high = Number(stock.maxPrice ?? stock.highPrice ?? stock.high ?? open);
+  const low = Number(stock.minPrice ?? stock.lowPrice ?? stock.low ?? open);
+  const close = Number(stock.closingPrice ?? stock.lastTradedPrice ?? stock.close ?? open);
+  const volume = Number(stock.volume ?? stock.tradedQuantity ?? stock.traded_quantity ?? 0);
+
+  if (![open, high, low, close].every(Number.isFinite)) {
+    return null;
+  }
+
+  return {
+    time: toUnixFromDateString(dateString),
+    open,
+    high,
+    low,
+    close,
+    volume: Number.isFinite(volume) ? volume : 0,
+  };
+}
+
+function persistDailyCandlesForStocks(stocks, dateString) {
+  const updatedSymbols = [];
+
+  for (const stock of stocks) {
+    const symbol = String(stock.stockSymbol || stock.symbol || '').trim().toUpperCase();
+    if (!symbol) {
+      continue;
+    }
+
+    const candle = buildDailyCandleFromStock(stock, dateString);
+    if (!candle) {
+      continue;
+    }
+
+    const candles = loadDailyCandles(symbol);
+    const existingIndex = candles.findIndex((entry) => Number(entry.time) === candle.time);
+    if (existingIndex >= 0) {
+      candles[existingIndex] = candle;
+    } else {
+      candles.push(candle);
+    }
+
+    candles.sort((left, right) => Number(left.time) - Number(right.time));
+    saveDailyCandles(symbol, candles);
+    updatedSymbols.push(symbol);
+  }
+
+  if (updatedSymbols.length > 0) {
+    updateDailyManifest(updatedSymbols);
+  }
+
+  return updatedSymbols;
+}
+
+async function fetchNepaliPaisaTodayPriceSnapshot() {
+  const npData = await safeFetch('https://nepalipaisa.com/api/GetStockLive');
+  if (!npData?.result?.stocks?.length) {
+    return null;
+  }
+
+  const stocks = npData.result.stocks.map((stock) => ({
+    symbol: stock.stockSymbol,
+    companyName: stock.companyName,
+    lastTradedPrice: stock.closingPrice,
+    pointChange: stock.differenceRs,
+    perChange: stock.percentChange,
+    openPrice: stock.openingPrice,
+    highPrice: stock.maxPrice,
+    lowPrice: stock.minPrice,
+    tradedQuantity: stock.volume,
+    previousClose: stock.previousClosing,
+    turnover: stock.amount,
+    noOfTransactions: stock.noOfTransactions,
+    asOfDate: stock.asOfDate,
+    asOfDateString: stock.asOfDateString || '',
+    openingPrice: stock.openingPrice,
+    closingPrice: stock.closingPrice,
+    maxPrice: stock.maxPrice,
+    minPrice: stock.minPrice,
+    volume: stock.volume,
+  }));
+
+  return {
+    stocks,
+    summary: npData.result.summary,
+    meta: {
+      source: 'nepalipaisa',
+      ts: stocks[0]?.asOfDate || new Date().toISOString(),
+      asOfDateString: npData.result.stocks[0]?.asOfDateString || '',
+    },
+  };
+}
+
+let dailySyncInFlight = false;
+
+async function syncDailyCandlesAfterClose() {
+  if (dailySyncInFlight || !isAfterMarketClose()) {
+    return { updated: 0, skipped: true };
+  }
+
+  dailySyncInFlight = true;
+  try {
+    const snapshot = await fetchNepaliPaisaTodayPriceSnapshot();
+    if (!snapshot?.stocks?.length) {
+      return { updated: 0, skipped: true };
+    }
+
+    const dateString = snapshot.meta.asOfDateString || getNepalDateParts().date;
+    const updatedSymbols = persistDailyCandlesForStocks(snapshot.stocks, dateString);
+    console.log(`🗓️ Daily candles synced for ${updatedSymbols.length} stocks (${dateString})`);
+    return { updated: updatedSymbols.length, skipped: false, dateString };
+  } catch (error) {
+    console.error('syncDailyCandlesAfterClose error', error.message);
+    return { updated: 0, skipped: true };
+  } finally {
+    dailySyncInFlight = false;
+  }
+}
+
 function samplesFilePath(symbol) {
   // Sanitize symbol to remove invalid path characters (/, \, :, *, ?, ", <, >, |)
   const sanitized = String(symbol).replace(/[\\:*?"<>|/]/g, '').toUpperCase();
@@ -70,13 +288,13 @@ function buildMinuteCandles(samples) {
 // Periodically poll NepaliPaisa and append samples (best-effort collector)
 async function pollAndStoreIntraday() {
   try {
-    const npData = await safeFetch('https://nepalipaisa.com/api/GetStockLive');
-    if (!npData?.result?.stocks?.length) return;
+    const snapshot = await fetchNepaliPaisaTodayPriceSnapshot();
+    if (!snapshot?.stocks?.length) return;
     const ts = Math.floor(Date.now() / 1000);
     let stored = 0;
-    for (const s of npData.result.stocks) {
+    for (const s of snapshot.stocks) {
       try {
-        const symbol = (s.stockSymbol || '').toUpperCase();
+        const symbol = (s.symbol || '').toUpperCase();
         if (!symbol) continue;
         const price = Number(s.closingPrice || s.lastTradedPrice || 0) || 0;
         const volume = Number(s.volume || 0) || 0;
@@ -89,12 +307,12 @@ async function pollAndStoreIntraday() {
         const filtered = samples.filter(x => x.ts >= startSec);
         saveSamples(symbol, filtered);
         stored++;
-      } catch (inner) {
+      } catch {
         /* ignore per-symbol errors */
       }
     }
     console.log(`📊 Stored candles for ${stored} stocks at ${new Date(ts * 1000).toISOString()}`);
-  } catch (e) {
+  } catch {
     // poll failure is non-fatal
   }
 }
@@ -104,8 +322,14 @@ setInterval(() => {
   pollAndStoreIntraday();
 }, 60 * 1000);
 
+// Refresh daily chart files after market close so the historical chart updates automatically.
+setInterval(() => {
+  syncDailyCandlesAfterClose();
+}, 30 * 60 * 1000);
+
 // Trigger an immediate poll on startup
 pollAndStoreIntraday().catch(() => { /* ignore */ });
+syncDailyCandlesAfterClose().catch(() => { /* ignore */ });
 
 // Expose intraday endpoint that returns minute OHLC candles
 app.get('/api/intraday/:symbol', async (req, res) => {
@@ -255,32 +479,14 @@ app.get('/api/live', async (_req, res) => {
 // ─── GET /api/today-price  →  Stock prices ──────────────────────
 app.get('/api/today-price', async (_req, res) => {
   // 1️⃣ Try NepaliPaisa (works 24/7)
-  const npData = await safeFetch('https://nepalipaisa.com/api/GetStockLive');
-  if (npData?.result?.stocks?.length) {
-    const stocks = npData.result.stocks.map(s => ({
-      symbol: s.stockSymbol,
-      companyName: s.companyName,
-      lastTradedPrice: s.closingPrice,
-      pointChange: s.differenceRs,
-      perChange: s.percentChange,
-      openPrice: s.openingPrice,
-      highPrice: s.maxPrice,
-      lowPrice: s.minPrice,
-      tradedQuantity: s.volume,
-      previousClose: s.previousClosing,
-      turnover: s.amount,
-      noOfTransactions: s.noOfTransactions,
-      asOfDate: s.asOfDate,
-    }));
+  const snapshot = await fetchNepaliPaisaTodayPriceSnapshot();
+  if (snapshot?.stocks?.length) {
+    const { stocks, summary, meta } = snapshot;
 
     return res.json({
       data: stocks,
-      summary: npData.result.summary,
-      _meta: {
-        source: 'nepalipaisa',
-        ts: stocks[0]?.asOfDate || new Date().toISOString(),
-        asOfDateString: npData.result.stocks[0]?.asOfDateString || '',
-      },
+      summary,
+      _meta: meta,
     });
   }
 
