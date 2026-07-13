@@ -137,8 +137,14 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
         symbol,
         horizon: '1d',
       });
-      const pred = resp.data?.prediction ?? resp.data ?? null;
-      setPredictionResult(typeof pred === 'string' ? pred : JSON.stringify(pred));
+      const data = resp.data || {};
+      const currentPrice = Number(data.current_price ?? data.currentPrice ?? 0);
+      const predictedPrice = Number(data.predicted_price ?? data.predictedPrice ?? 0);
+      const changePercent = Number(data.change_percent ?? data.changePercent ?? 0);
+      const directionRaw = typeof data.direction === 'string' ? data.direction.toLowerCase() : '';
+      const directionText = directionRaw === 'up' ? 'higher' : directionRaw === 'down' ? 'lower' : changePercent >= 0 ? 'higher' : 'lower';
+      const resultText = `Forecast for ${symbol}: expected to close ${directionText} at NPR ${predictedPrice.toFixed(2)} from NPR ${currentPrice.toFixed(2)} (${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(2)}%).`;
+      setPredictionResult(resultText);
     } catch (err) {
       console.error('Prediction error', err);
       setPredictionError('Failed to get prediction.');
@@ -254,9 +260,9 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
               className="predict-btn-modal"
               onClick={handlePredictNextDay}
               disabled={predicting}
-              title="Predict next trading day's price"
+              title="Generate a short-term market forecast"
             >
-              {predicting ? 'Predicting…' : 'Predict Next-Day'}
+              {predicting ? 'Forecasting…' : 'Generate Forecast'}
             </button>
             <button className="modal-close" onClick={onClose}>✕</button>
           </div>

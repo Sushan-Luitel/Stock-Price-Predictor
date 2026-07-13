@@ -255,6 +255,41 @@ function loadSamples(symbol) {
   }
 }
 
+function isCandleArray(payload) {
+  return Array.isArray(payload) && payload.some((item) => {
+    if (!item || typeof item !== 'object') return false;
+    return [item.time, item.open, item.high, item.low, item.close].every((value) => Number.isFinite(Number(value)));
+  });
+}
+
+function loadIntradayPayload(symbol, dateParam) {
+  const candidates = [];
+  if (dateParam && typeof dateParam === 'string') {
+    const compact = dateParam.replace(/-/g, '');
+    candidates.push(path.join(DATA_DIR, `${symbol}-${compact}.json`));
+  }
+  candidates.push(path.join(DATA_DIR, `${symbol}.json`));
+
+  for (const candidate of candidates) {
+    if (!fs.existsSync(candidate)) continue;
+    try {
+      const raw = JSON.parse(fs.readFileSync(candidate, 'utf8') || '[]');
+      if (Array.isArray(raw)) {
+        if (isCandleArray(raw)) {
+          return { data: raw, source: 'candle-file', path: candidate };
+        }
+        if (raw.some((item) => item && typeof item === 'object' && Number.isFinite(Number(item.ts)) && Number.isFinite(Number(item.price)))) {
+          return { data: buildMinuteCandles(raw), source: 'sample-file', path: candidate };
+        }
+      }
+    } catch (error) {
+      console.error('loadIntradayPayload error', error.message);
+    }
+  }
+
+  return null;
+}
+
 function saveSamples(symbol, arr) {
   try {
     const p = samplesFilePath(symbol);
@@ -264,25 +299,30 @@ function saveSamples(symbol, arr) {
   }
 }
 
-// Helper: aggregate raw time-samples into minute OHLC candles
+// Helper: aggregate today's live samples into a single rolling OHLC candle
 function buildMinuteCandles(samples) {
-  // samples: [{ts: number (seconds), price: number, volume: number}]
-  const buckets = new Map();
-  for (const s of samples) {
-    // ts is stored in SECONDS; normalize to seconds then bucket to minute boundary
-    const tsSec = s.ts > 1e10 ? Math.floor(s.ts / 1000) : s.ts; // handle both units
-    const minute = Math.floor(tsSec / 60) * 60; // bucket to minute boundary in seconds
-    const key = minute;
-    const entry = buckets.get(key) || { time: key, open: null, high: -Infinity, low: Infinity, close: null, volume: 0 };
-    if (entry.open === null) entry.open = s.price;
-    entry.high = Math.max(entry.high, s.price);
-    entry.low = Math.min(entry.low, s.price);
-    entry.close = s.price;
-    entry.volume += s.volume || 0;
-    buckets.set(key, entry);
+  const valid = (samples || [])
+    .filter((sample) => sample && typeof sample === 'object' && Number.isFinite(Number(sample.ts)) && Number.isFinite(Number(sample.price)))
+    .map((sample) => ({
+      ts: Number(sample.ts) > 1e10 ? Math.floor(Number(sample.ts) / 1000) : Number(sample.ts),
+      price: Number(sample.price),
+      volume: Number(sample.volume) || 0,
+    }))
+    .sort((left, right) => left.ts - right.ts);
+
+  if (!valid.length) {
+    return [];
   }
-  const arr = Array.from(buckets.values()).sort((a, b) => a.time - b.time);
-  return arr.map(c => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume }));
+
+  const first = valid[0];
+  const last = valid[valid.length - 1];
+  const open = first.price;
+  const close = last.price;
+  const high = valid.reduce((max, sample) => Math.max(max, sample.price), open);
+  const low = valid.reduce((min, sample) => Math.min(min, sample.price), open);
+  const volume = valid.reduce((sum, sample) => sum + sample.volume, 0);
+
+  return [{ time: last.ts, open, high, low, close, volume }];
 }
 
 // Periodically poll NepaliPaisa and append samples (best-effort collector)
@@ -312,6 +352,9 @@ async function pollAndStoreIntraday() {
       }
     }
     console.log(`📊 Stored candles for ${stored} stocks at ${new Date(ts * 1000).toISOString()}`);
+    if (isAfterMarketClose()) {
+      await syncDailyCandlesAfterClose();
+    }
   } catch {
     // poll failure is non-fatal
   }
@@ -325,7 +368,7 @@ setInterval(() => {
 // Refresh daily chart files after market close so the historical chart updates automatically.
 setInterval(() => {
   syncDailyCandlesAfterClose();
-}, 30 * 60 * 1000);
+}, 5 * 60 * 1000);
 
 // Trigger an immediate poll on startup
 pollAndStoreIntraday().catch(() => { /* ignore */ });
@@ -338,23 +381,16 @@ app.get('/api/intraday/:symbol', async (req, res) => {
   try {
     const dateParam = req.query.date;
     if (dateParam && typeof dateParam === 'string') {
-      // First try the collector file (today's live data)
-      const todayStr = new Date().toISOString().slice(0, 10);
-      if (dateParam === todayStr) {
-        const samples = loadSamples(symbol);
-        if (samples.length) {
-          const candles = buildMinuteCandles(samples);
-          return res.json({ symbol, data: candles, _meta: { source: 'collector', date: dateParam } });
-        }
-      }
-      // Then try backfilled file (format: NABIL-20260615.json)
-      const dateCompact = dateParam.replace(/-/g, '');
-      const filename = path.join(DATA_DIR, `${symbol}-${dateCompact}.json`);
-      if (fs.existsSync(filename)) {
-        const data = JSON.parse(fs.readFileSync(filename, 'utf8') || '[]');
-        return res.json({ symbol, data, _meta: { source: 'backfill', date: dateParam } });
+      const payload = loadIntradayPayload(symbol, dateParam);
+      if (payload) {
+        return res.json({ symbol, data: payload.data, _meta: { source: payload.source, date: dateParam, path: payload.path } });
       }
       return res.status(404).json({ error: 'No intraday data for requested date' });
+    }
+
+    const payload = loadIntradayPayload(symbol);
+    if (payload) {
+      return res.json({ symbol, data: payload.data, _meta: { source: payload.source, ts: new Date().toISOString(), path: payload.path } });
     }
 
     const samples = loadSamples(symbol);

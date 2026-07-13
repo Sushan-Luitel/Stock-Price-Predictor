@@ -20,20 +20,12 @@
   padding: 80px 24px;
   text-align: center;
   overflow: hidden;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(12, 24, 33, 0.98), rgba(16, 31, 39, 0.98));
+  border-bottom: 1px solid rgba(100, 150, 122, 0.12);
 }
 
 .header-glow {
-  position: absolute;
-  top: -50%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 800px;
-  height: 800px;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, transparent 70%);
-  filter: blur(40px);
-  pointer-events: none;
+  display: none;
 }
 
 .header-content {
@@ -90,15 +82,24 @@
 
 .dashboard-title {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 12px;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
 }
 
 .dashboard-title h2 {
   font-size: 32px;
   font-weight: 700;
   color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.dashboard-subtitle {
+  margin: 0;
+  color: var(--text-secondary);
+  max-width: 820px;
+  line-height: 1.6;
 }
 
 .title-accent {
@@ -120,14 +121,34 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 24px;
-  background: rgba(20, 24, 34, 0.4);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 28px 24px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.75));
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  transition: transform 0.3s ease, border-color 0.3s ease, background 0.3s ease;
   position: relative;
   overflow: hidden;
+}
+
+.dashboard-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent 40%);
+  pointer-events: none;
+}
+
+.dashboard-card > .card-icon,
+.dashboard-card > .card-content {
+  position: relative;
+  z-index: 1;
+}
+
+.dashboard-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(59, 130, 246, 0.2);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.82));
 }
 
 .dashboard-card::before {
@@ -166,9 +187,10 @@
 }
 
 .status-text {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 700;
   color: var(--text-primary);
+  margin-bottom: 10px;
 }
 
 .status-value {
@@ -176,10 +198,79 @@
   font-weight: 700;
 }
 
-.trading-days {
-  font-size: 24px;
+.status-note,
+.time-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.time-card .time-display {
+  font-size: 28px;
   font-weight: 700;
-  color: #3b82f6;
+  color: #f59e0b;
+  font-family: 'Courier New', monospace;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+
+.stock-count {
+  font-size: 32px;
+  font-weight: 800;
+  color: #a78bfa;
+  margin: 8px 0;
+}
+
+.mover-label {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.mover-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #38bdf8;
+  margin-bottom: 8px;
+}
+
+.dashboard-card.stocks-card {
+  min-width: 260px;
+}
+
+.dashboard-card.movers-card {
+  min-width: 260px;
+}
+
+.dashboard-card.index-card .index-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #10b981;
+  margin-bottom: 8px;
+}
+
+.index-change.positive {
+  color: #10b981;
+}
+
+.index-change.negative {
+  color: #ef4444;
+}
+
+.card-icon {
+  font-size: 44px;
+  min-width: 48px;
+}
+
+.card-content h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
 }
 
 .stock-count {
@@ -704,10 +795,19 @@
 
 .prediction-result {
   padding: 24px;
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(16, 185, 129, 0.2);
-  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0.95));
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 18px;
   animation: slideIn 0.4s ease-out;
+}
+
+.result-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8fafc;
+  word-break: break-word;
+  font-family: var(--font-sans);
+  line-height: 1.6;
 }
 
 @keyframes slideIn {
