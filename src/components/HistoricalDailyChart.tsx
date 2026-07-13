@@ -139,7 +139,7 @@ export const HistoricalDailyChart: React.FC<HistoricalDailyChartProps> = ({ sele
       candleSeriesRef.current.setData([]);
       return;
     }
-
+    console.log(candles);
     candleSeriesRef.current.setData(candles);
     try {
       chartRef.current.timeScale().fitContent();

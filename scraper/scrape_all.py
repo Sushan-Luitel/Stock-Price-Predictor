@@ -1,3 +1,7 @@
+import sys
+import os
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 """Scrape historical data for multiple NEPSE stocks"""
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -5,6 +9,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.chrome.service import Service
 from webdriver_manager.chrome import ChromeDriverManager
+from backend.db import save_historical_data
 import pandas as pd
 import time
 import os
@@ -101,6 +106,9 @@ def scrape_stock(driver, symbol, max_pages=60):
         os.makedirs('scraper/data', exist_ok=True)
         path = f'scraper/data/{symbol}.csv'
         df.to_csv(path, index=False)
+
+        save_historical_data(df, symbol)
+
         print(f"  ✅ {len(df)} records saved to {path}")
         return df
     else:

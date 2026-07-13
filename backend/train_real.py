@@ -9,6 +9,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
+from db import load_historical_data, get_all_symbols
 
 DATA_DIR = 'scraper/data'
 MODEL_DIR = 'ml-model'
@@ -30,14 +31,20 @@ def prepare_features(df):
     df['Target']      = df['close'].shift(-1)
     return df.dropna()
 
-def train_stock(symbol, csv_path):
+def train_stock(symbol):
     print(f"\n{'='*50}")
     print(f"Training models for {symbol}...")
     print(f"{'='*50}")
 
     try:
-        df = pd.read_csv(csv_path)
+        df = load_historical_data(symbol)
+
+        if df.empty:
+         print(f"  ❌ No data found for {symbol}")
+         return None
+
         df['date'] = pd.to_datetime(df['date'])
+
         df = df.sort_values('date').reset_index(drop=True)
 
         if len(df) < 100:
@@ -108,17 +115,26 @@ def train_stock(symbol, csv_path):
 
 # ── Train all stocks ─────────────────────────────────────────
 all_metrics = []
-csv_files = [f for f in os.listdir(DATA_DIR) if f.endswith('.csv')]
+symbols = get_all_symbols()
 
-print(f"Found {len(csv_files)} stock CSV files")
-print(f"Training models for all stocks...\n")
+print(f"Found {len(symbols)} companies in database")
+print("Training models for all companies...\n")
 
-for csv_file in sorted(csv_files):
-    symbol = csv_file.replace('.csv', '')
-    csv_path = os.path.join(DATA_DIR, csv_file)
-    metrics = train_stock(symbol, csv_path)
+for symbol in symbols:
+    metrics = train_stock(symbol)
     if metrics:
         all_metrics.append(metrics)
+# csv_files = [f for f in os.listdir(DATA_DIR) if f.endswith('.csv')]
+
+# print(f"Found {len(csv_files)} stock CSV files")
+# print(f"Training models for all stocks...\n")
+
+# for csv_file in sorted(csv_files):
+#     symbol = csv_file.replace('.csv', '')
+#     csv_path = os.path.join(DATA_DIR, csv_file)
+#     metrics = train_stock(symbol, csv_path)
+#     if metrics:
+#         all_metrics.append(metrics)
 
 # ── Summary ──────────────────────────────────────────────────
 print(f"\n{'='*60}")
