@@ -139,7 +139,22 @@ export const HistoricalDailyChart: React.FC<HistoricalDailyChartProps> = ({ sele
       candleSeriesRef.current.setData([]);
       return;
     }
-    console.log(candles);
+// console.log(JSON.stringify(candles[0], null, 2));
+// console.log(JSON.stringify(candles[1], null, 2));
+// console.log(JSON.stringify(candles[candles.length - 1], null, 2));
+// const invalid = candles.filter(c => c.time == null);
+// console.log("Invalid candles:", invalid.length);
+// console.log("All invalid candles:", JSON.stringify(invalid, null, 2));
+// console.log("Invalid candle:", invalid);
+// console.log("Selected symbol:", selectedSymbol);
+
+const invalid = candles.filter(c => c.time == null);
+
+if (invalid.length > 0) {
+    console.log("Bad symbol:", selectedSymbol);
+    console.log("Bad candles:", invalid);
+}
+
     candleSeriesRef.current.setData(candles);
     try {
       chartRef.current.timeScale().fitContent();

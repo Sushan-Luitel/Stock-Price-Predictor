@@ -6,7 +6,7 @@ def get_connection():
         host="localhost",
         database="stock_price_predictor",
         user="postgres",
-        password="subash@123#456",
+        password="**************",
         port="5432"
     )
 
@@ -108,7 +108,32 @@ def get_all_symbols():
 
     return symbols
 
+from datetime import datetime
 
+def save_prediction(symbol, predicted_price):
+    company_id = get_company_id(symbol)
+
+    if company_id is None:
+        return
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        INSERT INTO prediction
+        (company_id, prediction_date, prediction_time, predicted_price)
+        VALUES (%s, %s, %s, %s)
+    """, (
+        company_id,
+        datetime.now().date(),
+        datetime.now(),
+        float(predicted_price)
+    ))
+
+    conn.commit()
+
+    cur.close()
+    conn.close()
 # -------------------------
 # Test
 # -------------------------
