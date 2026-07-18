@@ -12,6 +12,10 @@ import calendar
 import requests
 from dotenv import load_dotenv
 load_dotenv()
+from db import (
+    load_historical_data,
+    save_prediction,
+)
 
 app = Flask(__name__)
 CORS(app)
@@ -377,24 +381,24 @@ def save_daily_candles(symbol: str, candles: list) -> None:
 # Configuration
 app.config['JSON_SORT_KEYS'] = False
 
-# ── Load models ─────────────────────────────────────────────
-MODEL_DIR = 'ml-model'
+# # ── Load models ─────────────────────────────────────────────
+# MODEL_DIR = 'ml-model'
 
-def load_models():
-    models = {}
-    try:
-        with open(f'{MODEL_DIR}/linear_regression.pkl', 'rb') as f:
-            models['linear_regression'] = pickle.load(f)
-        with open(f'{MODEL_DIR}/random_forest.pkl', 'rb') as f:
-            models['random_forest'] = pickle.load(f)
-        with open(f'{MODEL_DIR}/scaler.pkl', 'rb') as f:
-            models['scaler'] = pickle.load(f)
-        print('Models loaded successfully!')
-    except Exception as e:
-        print(f'Error loading models: {e}')
-    return models
+# def load_models():
+#     models = {}
+#     try:
+#         with open(f'{MODEL_DIR}/linear_regression.pkl', 'rb') as f:
+#             models['linear_regression'] = pickle.load(f)
+#         with open(f'{MODEL_DIR}/random_forest.pkl', 'rb') as f:
+#             models['random_forest'] = pickle.load(f)
+#         with open(f'{MODEL_DIR}/scaler.pkl', 'rb') as f:
+#             models['scaler'] = pickle.load(f)
+#         print('Models loaded successfully!')
+#     except Exception as e:
+#         print(f'Error loading models: {e}')
+#     return models
 
-models = load_models()
+# models = load_models()
 
 # ── Helper: prepare features ─────────────────────────────────
 def prepare_features(df):
@@ -425,7 +429,35 @@ MODEL_FEATURES = [
     'Close_lag_3',
     'volume',
 ]
+MODEL_DIR = "ml-model"
 
+def load_symbol_models(symbol):
+    symbol = sanitize_symbol(symbol)
+
+    model_path = os.path.join(MODEL_DIR, symbol)
+
+    if not os.path.exists(model_path):
+        return None
+
+    try:
+        with open(os.path.join(model_path, "linear_regression.pkl"), "rb") as f:
+            linear_model = pickle.load(f)
+
+        with open(os.path.join(model_path, "random_forest.pkl"), "rb") as f:
+            random_forest = pickle.load(f)
+
+        with open(os.path.join(model_path, "scaler.pkl"), "rb") as f:
+            scaler = pickle.load(f)
+
+        return {
+            "linear_regression": linear_model,
+            "random_forest": random_forest,
+            "scaler": scaler,
+        }
+
+    except Exception as e:
+        print(e)
+        return None
 PREDICTION_CACHE = {}
 
 
@@ -470,51 +502,53 @@ def load_prediction_history(symbol: str):
 
 def get_prediction_artifacts(symbol: str):
     cache_key = sanitize_symbol(symbol)
+
     if cache_key in PREDICTION_CACHE:
         return PREDICTION_CACHE[cache_key]
 
-    history = load_prediction_history(cache_key)
+    # Load historical data from PostgreSQL
+    history = load_historical_data(cache_key)
+
     if history is None or history.empty:
         return None
 
-    if 'close' not in history.columns:
-        return None
+    history = history.sort_values("date").reset_index(drop=True)
 
-    if 'volume' not in history.columns:
-        history['volume'] = 0
-
-    history['close'] = pd.to_numeric(history['close'], errors='coerce')
-    history['volume'] = pd.to_numeric(history['volume'], errors='coerce').fillna(0)
-    history = history.sort_values('date').reset_index(drop=True)
-
-    training_frame = prepare_training_features(history)
+    # Prepare technical indicators
     inference_frame = prepare_features(history)
-    if training_frame.empty or inference_frame.empty:
+
+    if inference_frame.empty:
         return None
 
-    from sklearn.ensemble import RandomForestRegressor
-    from sklearn.linear_model import LinearRegression
-    from sklearn.preprocessing import MinMaxScaler
+    # Load trained models for this company
+    model_bundle = load_symbol_models(cache_key)
 
-    scaler = MinMaxScaler()
-    X = training_frame[MODEL_FEATURES].values
-    y = training_frame['Target'].values
-    X_scaled = scaler.fit_transform(X)
+    if model_bundle is None:
+        return None
 
-    models_local = {
-        'linear_regression': LinearRegression().fit(X_scaled, y),
-        'random_forest': RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1).fit(X_scaled, y),
-    }
+    scaler = model_bundle["scaler"]
 
-    latest_features = inference_frame[MODEL_FEATURES].iloc[-1].values.reshape(1, -1)
+    latest_features = (
+        inference_frame[MODEL_FEATURES]
+        .iloc[-1]
+        .values
+        .reshape(1, -1)
+    )
+
+    latest_scaled = scaler.transform(latest_features)
+
     artifacts = {
-        'models': models_local,
-        'scaler': scaler,
-        'latest_scaled': scaler.transform(latest_features),
-        'current_price': float(inference_frame['close'].iloc[-1]),
-        'records': len(training_frame),
+        "models": {
+            "linear_regression": model_bundle["linear_regression"],
+            "random_forest": model_bundle["random_forest"],
+        },
+        "latest_scaled": latest_scaled,
+        "current_price": float(inference_frame["close"].iloc[-1]),
+        "records": len(inference_frame),
     }
+
     PREDICTION_CACHE[cache_key] = artifacts
+
     return artifacts
 
 # ── Routes ───────────────────────────────────────────────────
@@ -530,8 +564,7 @@ def home():
 def health_check():
     return jsonify({
         'status': 'healthy',
-        'service': 'Stock Price Predictor Backend',
-        'models_loaded': list(models.keys())
+        'service': 'Stock Price Predictor Backend'
     }), 200
 
 @app.route('/api/stocks', methods=['GET'])
@@ -655,6 +688,7 @@ def predict_stock():
 
         predicted_price = float(model.predict(artifacts['latest_scaled'])[0])
         current_price   = float(artifacts['current_price'])
+        save_prediction(symbol, predicted_price)
         change          = predicted_price - current_price
         change_pct      = (change / current_price) * 100
 
