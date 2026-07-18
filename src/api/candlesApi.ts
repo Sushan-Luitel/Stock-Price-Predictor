@@ -78,7 +78,7 @@ const normalizeDailyCandle = (candle: unknown): DailyCandle | null => {
     time = Number.isFinite(parsed) ? parsed / 1000 : NaN;
   }
 
-  if (!Number.isFinite(time) || !Number.isFinite(open) || !Number.isFinite(high) || !Number.isFinite(low) || !Number.isFinite(close) || !Number.isFinite(volume)) {
+  if (!Number.isFinite(time) || time <= 0 || !Number.isFinite(open) || !Number.isFinite(high) || !Number.isFinite(low) || !Number.isFinite(close) || !Number.isFinite(volume)) {
     return null;
   }
 
@@ -93,6 +93,20 @@ const normalizeDailyCandle = (candle: unknown): DailyCandle | null => {
   };
 };
 
+const sanitizeCandleSeries = (candles: DailyCandle[]): DailyCandle[] => {
+  const deduped = new Map<number, DailyCandle>();
+
+  candles.forEach((candle) => {
+    if (!Number.isFinite(candle.time) || candle.time <= 0) {
+      return;
+    }
+
+    deduped.set(candle.time, candle);
+  });
+
+  return Array.from(deduped.values()).sort((left, right) => left.time - right.time);
+};
+
 export async function fetchCandles(symbol: string, options: CandleFetchOptions = {}): Promise<DailyCandle[]> {
   const preferIntraday = options.preferIntraday ?? false;
   const dailyUrl = `http://localhost:5000/api/daily-candles?symbol=${encodeURIComponent(symbol)}`;
@@ -105,9 +119,11 @@ export async function fetchCandles(symbol: string, options: CandleFetchOptions =
       const json = await res.json();
       const payload = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : null;
       if (payload) {
-        historical = payload
-          .map(normalizeDailyCandle)
-          .filter((candle): candle is DailyCandle => candle !== null);
+        historical = sanitizeCandleSeries(
+          payload
+            .map(normalizeDailyCandle)
+            .filter((candle): candle is DailyCandle => candle !== null),
+        );
       }
     }
   } catch {
@@ -131,9 +147,11 @@ export async function fetchCandles(symbol: string, options: CandleFetchOptions =
         throw new Error('intraday payload missing');
       }
 
-      const intraday = payload
-        .map(normalizeDailyCandle)
-        .filter((candle): candle is DailyCandle => candle !== null);
+      const intraday = sanitizeCandleSeries(
+        payload
+          .map(normalizeDailyCandle)
+          .filter((candle): candle is DailyCandle => candle !== null),
+      );
 
       return collapseToSingleLiveCandle(intraday);
     } catch {
@@ -148,9 +166,11 @@ export async function fetchCandles(symbol: string, options: CandleFetchOptions =
       const json = await res.json();
       const payload = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : null;
       if (payload) {
-        intraday = payload
-          .map(normalizeDailyCandle)
-          .filter((candle): candle is DailyCandle => candle !== null);
+        intraday = sanitizeCandleSeries(
+          payload
+            .map(normalizeDailyCandle)
+            .filter((candle): candle is DailyCandle => candle !== null),
+        );
       }
     }
   } catch {

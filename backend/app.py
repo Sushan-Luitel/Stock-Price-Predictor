@@ -500,52 +500,129 @@ def load_prediction_history(symbol: str):
     return df
 
 
+def build_fallback_prediction(history):
+    if history is None or history.empty:
+        return None
+
+    close_series = pd.to_numeric(history["close"], errors="coerce").dropna()
+    if close_series.empty:
+        return None
+
+    if len(close_series) == 1:
+        return float(close_series.iloc[-1])
+
+    recent = close_series.tail(min(10, len(close_series)))
+    try:
+        x = np.arange(len(recent))
+        slope, intercept = np.polyfit(x, recent.to_numpy(), 1)
+        return float(np.polyval([slope, intercept], len(recent)))
+    except Exception:
+        returns = recent.pct_change().dropna()
+        if returns.empty:
+            return float(recent.iloc[-1])
+        avg_return = float(returns.mean())
+        return float(recent.iloc[-1] * (1 + avg_return))
+
+
+def load_prediction_history_frame(symbol: str):
+    cache_key = sanitize_symbol(symbol)
+
+    if cache_key in PREDICTION_CACHE:
+        return PREDICTION_CACHE[cache_key].get("history")
+
+    try:
+        history = load_historical_data(cache_key)
+    except Exception as exc:
+        print(f"DB history unavailable for {cache_key}: {exc}")
+        history = None
+
+    if history is not None and not history.empty:
+        history = history.copy()
+        if "date" in history.columns:
+            history["date"] = pd.to_datetime(history["date"], errors="coerce")
+        else:
+            history["date"] = pd.to_datetime(history.index, errors="coerce")
+        history = history.dropna(subset=["date"]).sort_values("date").reset_index(drop=True)
+        return history
+
+    local_path = get_daily_file(cache_key)
+    if os.path.exists(local_path):
+        try:
+            with open(local_path, 'r', encoding='utf-8') as fh:
+                payload = json.load(fh)
+            if isinstance(payload, list):
+                rows = []
+                for item in payload:
+                    if not isinstance(item, dict):
+                        continue
+                    try:
+                        rows.append({
+                            "date": pd.to_datetime(item.get("time"), unit="s", errors="coerce") or pd.to_datetime(item.get("date"), errors="coerce"),
+                            "open": float(item.get("open", 0)),
+                            "high": float(item.get("high", 0)),
+                            "low": float(item.get("low", 0)),
+                            "close": float(item.get("close", 0)),
+                            "volume": float(item.get("volume", 0)),
+                        })
+                    except Exception:
+                        continue
+                if rows:
+                    history = pd.DataFrame(rows)
+                    history = history.dropna(subset=["date"]).sort_values("date").reset_index(drop=True)
+                    return history
+        except Exception as exc:
+            print(f"Local history unavailable for {cache_key}: {exc}")
+
+    return None
+
+
 def get_prediction_artifacts(symbol: str):
     cache_key = sanitize_symbol(symbol)
 
     if cache_key in PREDICTION_CACHE:
         return PREDICTION_CACHE[cache_key]
 
-    # Load historical data from PostgreSQL
-    history = load_historical_data(cache_key)
-
-    if history is None or history.empty:
+    history = load_prediction_history_frame(cache_key)
+    if history is None or history.empty or "close" not in history.columns:
         return None
 
     history = history.sort_values("date").reset_index(drop=True)
+    current_price = float(pd.to_numeric(history["close"], errors="coerce").dropna().iloc[-1])
+    fallback_prediction = build_fallback_prediction(history)
 
-    # Prepare technical indicators
     inference_frame = prepare_features(history)
+    artifacts = {
+        "models": {},
+        "latest_scaled": None,
+        "current_price": current_price,
+        "records": len(history),
+        "history": history,
+        "fallback_prediction": fallback_prediction,
+    }
 
     if inference_frame.empty:
-        return None
+        PREDICTION_CACHE[cache_key] = artifacts
+        return artifacts
 
-    # Load trained models for this company
     model_bundle = load_symbol_models(cache_key)
-
     if model_bundle is None:
-        return None
+        PREDICTION_CACHE[cache_key] = artifacts
+        return artifacts
 
     scaler = model_bundle["scaler"]
-
     latest_features = (
         inference_frame[MODEL_FEATURES]
         .iloc[-1]
         .values
         .reshape(1, -1)
     )
-
     latest_scaled = scaler.transform(latest_features)
 
-    artifacts = {
-        "models": {
-            "linear_regression": model_bundle["linear_regression"],
-            "random_forest": model_bundle["random_forest"],
-        },
-        "latest_scaled": latest_scaled,
-        "current_price": float(inference_frame["close"].iloc[-1]),
-        "records": len(inference_frame),
+    artifacts["models"] = {
+        "linear_regression": model_bundle["linear_regression"],
+        "random_forest": model_bundle["random_forest"],
     }
+    artifacts["latest_scaled"] = latest_scaled
 
     PREDICTION_CACHE[cache_key] = artifacts
 
@@ -683,14 +760,21 @@ def predict_stock():
             return jsonify({'status': 'error', 'message': f'No data for {symbol}'}), 404
 
         model = artifacts['models'].get(model_type)
-        if model is None:
-            return jsonify({'status': 'error', 'message': 'Model not found'}), 400
+        if model is not None and artifacts.get('latest_scaled') is not None:
+            predicted_price = float(model.predict(artifacts['latest_scaled'])[0])
+            used_fallback = False
+        else:
+            predicted_price = float(artifacts.get('fallback_prediction') or artifacts['current_price'])
+            used_fallback = True
 
-        predicted_price = float(model.predict(artifacts['latest_scaled'])[0])
-        current_price   = float(artifacts['current_price'])
-        save_prediction(symbol, predicted_price)
-        change          = predicted_price - current_price
-        change_pct      = (change / current_price) * 100
+        current_price = float(artifacts['current_price'])
+        try:
+            save_prediction(symbol, predicted_price)
+        except Exception as exc:
+            print(f'Prediction persistence skipped for {symbol}: {exc}')
+
+        change = predicted_price - current_price
+        change_pct = (change / current_price) * 100 if current_price else 0.0
 
         return jsonify({
             'status': 'success',
@@ -700,7 +784,8 @@ def predict_stock():
             'predicted_price': round(predicted_price, 2),
             'change': round(change, 2),
             'change_percent': round(change_pct, 2),
-            'direction': 'UP 📈' if change > 0 else 'DOWN 📉'
+            'direction': 'UP 📈' if change > 0 else 'DOWN 📉',
+            'used_fallback': used_fallback,
         }), 200
 
     except Exception as e:

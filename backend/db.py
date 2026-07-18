@@ -6,7 +6,7 @@ def get_connection():
         host="localhost",
         database="stock_price_predictor",
         user="postgres",
-        password="**************",
+        password="1234",
         port="5432"
     )
 

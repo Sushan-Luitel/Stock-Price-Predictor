@@ -30,7 +30,7 @@ interface StreamMessage {
 
 type ConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'error';
 
-const STREAM_URL = 'ws://localhost:8000/ws/stocks';
+const STREAM_URL = import.meta.env.VITE_LIVE_STREAM_URL || 'ws://localhost:8000/ws/stocks';
 const BASE_CANDLE_SECONDS = 60;
 const MAX_CANDLES_PER_SYMBOL = 600;
 
@@ -205,7 +205,17 @@ export function useLiveCandleStream() {
 
     const connect = (): void => {
       setConnectionStatus('connecting');
-      websocket = new WebSocket(STREAM_URL);
+
+      try {
+        websocket = new WebSocket(STREAM_URL);
+      } catch {
+        if (!isUnmounted) {
+          setConnectionStatus('disconnected');
+          fetchTodayPriceSnapshot();
+          reconnectTimerRef.current = window.setTimeout(connect, 2000);
+        }
+        return;
+      }
 
       websocket.onopen = () => {
         if (!isUnmounted) {
@@ -250,7 +260,7 @@ export function useLiveCandleStream() {
 
       websocket.onerror = () => {
         if (!isUnmounted) {
-          setConnectionStatus('error');
+          setConnectionStatus('disconnected');
           fetchTodayPriceSnapshot();
         }
       };
