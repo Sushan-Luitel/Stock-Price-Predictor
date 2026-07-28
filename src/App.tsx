@@ -171,7 +171,10 @@ const App: React.FC = () => {
       );
     } catch (error: any) {
       console.error('Error getting prediction:', error);
-      if (error.response?.status === 404) {
+      const serverMessage = error.response?.data?.message;
+      if (serverMessage) {
+        setPrediction(serverMessage);
+      } else if (error.response?.status === 404) {
         setPrediction('No historical data available for this stock. Only NABIL is supported currently.');
       } else {
         setPrediction('Error getting prediction. Please try again.');

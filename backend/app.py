@@ -429,7 +429,7 @@ MODEL_FEATURES = [
     'Close_lag_3',
     'volume',
 ]
-MODEL_DIR = "ml-model"
+MODEL_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'ml-model')
 
 def load_symbol_models(symbol):
     symbol = sanitize_symbol(symbol)
@@ -579,12 +579,33 @@ def load_prediction_history_frame(symbol: str):
 def get_prediction_artifacts(symbol: str):
     cache_key = sanitize_symbol(symbol)
 
+    # Detect if required model files exist on disk for this symbol
+    model_files = ["linear_regression.pkl", "random_forest.pkl", "scaler.pkl"]
+    try:
+        model_folder = os.path.join(MODEL_DIR, cache_key)
+        has_model_files = all(os.path.exists(os.path.join(model_folder, f)) for f in model_files)
+    except Exception:
+        has_model_files = False
+
     if cache_key in PREDICTION_CACHE:
+        # ensure cached entry reflects current model files presence
+        PREDICTION_CACHE[cache_key]['has_model_bundle'] = has_model_files
         return PREDICTION_CACHE[cache_key]
 
     history = load_prediction_history_frame(cache_key)
     if history is None or history.empty or "close" not in history.columns:
-        return None
+        # Return artifacts with has_model_bundle flag derived from model files presence
+        artifacts = {
+            "models": {},
+            "latest_scaled": None,
+            "current_price": None,
+            "records": 0,
+            "history": history,
+            "fallback_prediction": None,
+            "has_model_bundle": has_model_files,
+        }
+        PREDICTION_CACHE[cache_key] = artifacts
+        return artifacts
 
     history = history.sort_values("date").reset_index(drop=True)
     current_price = float(pd.to_numeric(history["close"], errors="coerce").dropna().iloc[-1])
@@ -598,6 +619,7 @@ def get_prediction_artifacts(symbol: str):
         "records": len(history),
         "history": history,
         "fallback_prediction": fallback_prediction,
+        "has_model_bundle": has_model_files,
     }
 
     if inference_frame.empty:
@@ -605,6 +627,7 @@ def get_prediction_artifacts(symbol: str):
         return artifacts
 
     model_bundle = load_symbol_models(cache_key)
+    artifacts['has_model_bundle'] = model_bundle is not None
     if model_bundle is None:
         PREDICTION_CACHE[cache_key] = artifacts
         return artifacts
@@ -758,6 +781,22 @@ def predict_stock():
         artifacts = get_prediction_artifacts(symbol)
         if artifacts is None:
             return jsonify({'status': 'error', 'message': f'No data for {symbol}'}), 404
+
+        # Debug info: help diagnose missing model detection
+        try:
+            cache_key = sanitize_symbol(symbol)
+            model_path = os.path.join(MODEL_DIR, cache_key)
+            model_dir_exists = os.path.exists(MODEL_DIR)
+            model_folder_exists = os.path.exists(model_path)
+            listing = os.listdir(MODEL_DIR) if model_dir_exists else []
+            print(f"[DEBUG] predict called for {symbol=} {cache_key=} MODEL_DIR={MODEL_DIR} model_dir_exists={model_dir_exists} model_folder_exists={model_folder_exists} model_dir_listing={listing}")
+            print(f"[DEBUG] artifacts keys={list(artifacts.keys())} has_model_bundle={artifacts.get('has_model_bundle')}")
+        except Exception as _:
+            pass
+
+        # If no trained model bundle exists for this symbol, return explicit error
+        if not artifacts.get('has_model_bundle', False):
+            return jsonify({'status': 'error', 'message': f'No ML model trained for {symbol}'}), 404
 
         model = artifacts['models'].get(model_type)
         if model is not None and artifacts.get('latest_scaled') is not None:

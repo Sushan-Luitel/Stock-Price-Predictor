@@ -147,7 +147,8 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
       setPredictionResult(resultText);
     } catch (err) {
       console.error('Prediction error', err);
-      setPredictionError('Failed to get prediction.');
+      const serverMessage = (err as any).response?.data?.message;
+      setPredictionError(serverMessage || 'Failed to get prediction.');
     } finally {
       setPredicting(false);
     }
