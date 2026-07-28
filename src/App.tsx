@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './App.css';
+import './styles/prediction_shared.css';
 import { StockDetailModal } from './components/StockDetailModal';
 import { useLiveCandleStream } from './hooks/useLiveCandleStream';
 import { HistoricalDailyChart } from './components/HistoricalDailyChart';
@@ -58,6 +59,16 @@ const App: React.FC = () => {
   const [selectedStock, setSelectedStock] = useState<string>('');
   const [prediction, setPrediction] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
+
+  interface PredictionData {
+    predictedPrice: number;
+    currentPrice: number;
+    change: number;
+    changePercent: number;
+    model?: string;
+    usedFallback?: boolean;
+  }
+  const [predictionData, setPredictionData] = useState<PredictionData | null>(null);
   const [liveIndex, setLiveIndex] = useState<LiveIndexData | null>(null);
   const [nepaliTime, setNepaliTime] = useState<Date>(new Date());
   const [selectedDetailStock, setSelectedDetailStock] = useState<string | null>(null);
@@ -153,22 +164,17 @@ const App: React.FC = () => {
         model: 'random_forest'
       });
       const data = response.data || {};
-      const currentPrice = Number(data.current_price ?? 0);
-      const predictedPrice = Number(data.predicted_price ?? 0);
-      const changePercent = Number(data.change_percent ?? 0);
-      const directionText = typeof data.direction === 'string'
-        ? data.direction.toLowerCase() === 'up'
-          ? 'higher'
-          : data.direction.toLowerCase() === 'down'
-            ? 'lower'
-            : data.direction
-        : changePercent >= 0
-          ? 'higher'
-          : 'lower';
+      const currentPrice = Number(data.current_price ?? data.currentPrice ?? 0);
+      const predictedPrice = Number(data.predicted_price ?? data.predictedPrice ?? 0);
+      const change = Number((predictedPrice || 0) - (currentPrice || 0));
+      const changePercent = Number(data.change_percent ?? data.changePercent ?? (currentPrice ? (change / currentPrice) * 100 : 0));
+      const model = data.model || undefined;
 
       setPrediction(
-        `Forecast for ${data.symbol || symbol}: expected ${directionText} movement to NPR ${predictedPrice.toFixed(2)} from NPR ${currentPrice.toFixed(2)} (${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(2)}%).`
+        `Forecast for ${data.symbol || symbol}: expected ${changePercent >= 0 ? 'higher' : 'lower'} movement to NPR ${predictedPrice.toFixed(2)} from NPR ${currentPrice.toFixed(2)} (${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(2)}%).`
       );
+
+      setPredictionData({ predictedPrice, currentPrice, change, changePercent, model });
     } catch (error: any) {
       console.error('Error getting prediction:', error);
       const serverMessage = error.response?.data?.message;
@@ -604,12 +610,30 @@ const App: React.FC = () => {
               </button>
             </div>
 
-            {prediction && (
+            {predictionData ? (
+              <div className={`prediction-result-card ${predictionData.change >= 0 ? 'prediction-card-up' : 'prediction-card-down'}`}>
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%'}}>
+                  <div>
+                    <div style={{fontSize: 12, color: 'rgba(255,255,255,0.75)', textTransform: 'uppercase'}}>Predicted</div>
+                    <div className="prediction-price">₨ {predictionData.predictedPrice.toFixed(2)}</div>
+                    <div style={{fontSize: 13, color: 'rgba(255,255,255,0.8)'}}>Model: {predictionData.model ?? 'random_forest'}</div>
+                  </div>
+
+                  <div style={{textAlign: 'right'}}>
+                    <div style={{fontSize: 12, color: 'rgba(255,255,255,0.7)'}}>Current</div>
+                    <div style={{fontSize: 18, fontWeight: 800}}>₨ {predictionData.currentPrice.toFixed(2)}</div>
+                    <div className={`prediction-delta ${predictionData.change >= 0 ? 'positive' : 'negative'}`}> 
+                      {predictionData.change >= 0 ? '▲' : '▼'} {Math.abs(predictionData.change).toFixed(2)} ({predictionData.changePercent >= 0 ? '+' : ''}{predictionData.changePercent.toFixed(2)}%)
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : prediction ? (
               <div className="prediction-result">
                 <div className="result-label">Forecast Summary:</div>
                 <div className="result-value">{prediction}</div>
               </div>
-            )}
+            ) : null}
           </div>
         </section>
 

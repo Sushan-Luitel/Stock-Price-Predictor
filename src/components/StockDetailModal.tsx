@@ -91,7 +91,16 @@ class ChartErrorBoundary extends React.Component<
 export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) => {
   const [stock, setStock] = useState<StockDetail | null>(null);
   const [predicting, setPredicting] = useState(false);
-  const [predictionResult, setPredictionResult] = useState<string | null>(null);
+  // structured prediction data for interactive UI
+  interface PredictionData {
+    predictedPrice: number;
+    currentPrice: number;
+    change: number;
+    changePercent: number;
+    usedFallback: boolean;
+    model?: string;
+  }
+  const [predictionData, setPredictionData] = useState<PredictionData | null>(null);
   const [predictionError, setPredictionError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,7 +111,7 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
     setLoading(true);
     setError(null);
     setStock(null);
-    setPredictionResult(null);
+    setPredictionData(null);
     setPredictionError(null);
 
     const fetchStockDetail = async () => {
@@ -131,7 +140,7 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
     if (!symbol) return;
     setPredicting(true);
     setPredictionError(null);
-    setPredictionResult(null);
+    setPredictionData(null);
     try {
       const resp = await axios.post('http://localhost:5000/api/predict', {
         symbol,
@@ -140,11 +149,12 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
       const data = resp.data || {};
       const currentPrice = Number(data.current_price ?? data.currentPrice ?? 0);
       const predictedPrice = Number(data.predicted_price ?? data.predictedPrice ?? 0);
-      const changePercent = Number(data.change_percent ?? data.changePercent ?? 0);
-      const directionRaw = typeof data.direction === 'string' ? data.direction.toLowerCase() : '';
-      const directionText = directionRaw === 'up' ? 'higher' : directionRaw === 'down' ? 'lower' : changePercent >= 0 ? 'higher' : 'lower';
-      const resultText = `Forecast for ${symbol}: expected to close ${directionText} at NPR ${predictedPrice.toFixed(2)} from NPR ${currentPrice.toFixed(2)} (${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(2)}%).`;
-      setPredictionResult(resultText);
+      const change = Number((predictedPrice || 0) - (currentPrice || 0));
+      const changePercent = Number(data.change_percent ?? data.changePercent ?? ((currentPrice ? (change / currentPrice) * 100 : 0)) );
+      const usedFallback = Boolean(data.used_fallback || data.usedFallback || false);
+      const model = data.model || undefined;
+
+      setPredictionData({ predictedPrice, currentPrice, change, changePercent, usedFallback, model });
     } catch (err) {
       console.error('Prediction error', err);
       const serverMessage = (err as any).response?.data?.message;
@@ -311,10 +321,26 @@ export const StockDetailModal: React.FC<Props> = ({ symbol, isOpen, onClose }) =
             <div style={{ marginBottom: 16 }}>
               {predicting && <div className="prediction-inline">Predicting next-day price…</div>}
               {predictionError && <div className="prediction-error">{predictionError}</div>}
-              {predictionResult && (
-                <div className="prediction-result-card">
-                  <strong>Prediction:</strong>
-                  <div className="prediction-value">{predictionResult}</div>
+              {predictionData && (
+                <div className={`prediction-result-card ${predictionData.change >= 0 ? 'prediction-card-up' : 'prediction-card-down'}`}>
+                  <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%'}}>
+                    <div>
+                      <div style={{fontSize: 12, color: 'rgba(255,255,255,0.75)', textTransform: 'uppercase', letterSpacing: '0.6px'}}>Predicted</div>
+                      <div className="prediction-price">₨ {predictionData.predictedPrice.toFixed(2)}</div>
+                      <div style={{fontSize: 13, color: 'rgba(255,255,255,0.8)'}}>Model: {predictionData.model ?? 'random_forest'} {predictionData.usedFallback ? '· fallback used' : ''}</div>
+                    </div>
+
+                    <div style={{textAlign: 'right'}}>
+                      <div style={{fontSize: 12, color: 'rgba(255,255,255,0.7)'}}>Current</div>
+                      <div style={{fontSize: 18, fontWeight: 800}}>₨ {predictionData.currentPrice.toFixed(2)}</div>
+                      <div className={`prediction-delta ${predictionData.change >= 0 ? 'positive' : 'negative'}`}> 
+                        {predictionData.change >= 0 ? '▲' : '▼'} {Math.abs(predictionData.change).toFixed(2)} ({predictionData.changePercent >= 0 ? '+' : ''}{predictionData.changePercent.toFixed(2)}%)
+                      </div>
+                      <div style={{marginTop:8}}>
+                        <button className="predict-btn-modal" onClick={() => navigator.clipboard?.writeText(`${predictionData.predictedPrice.toFixed(2)}`)}>Copy</button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
