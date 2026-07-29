@@ -152,9 +152,22 @@ const App: React.FC = () => {
         symbol: symbol,
         model: 'random_forest'
       });
-      const data = response.data;
+      const data = response.data || {};
+      const currentPrice = Number(data.current_price ?? 0);
+      const predictedPrice = Number(data.predicted_price ?? 0);
+      const changePercent = Number(data.change_percent ?? 0);
+      const directionText = typeof data.direction === 'string'
+        ? data.direction.toLowerCase() === 'up'
+          ? 'higher'
+          : data.direction.toLowerCase() === 'down'
+            ? 'lower'
+            : data.direction
+        : changePercent >= 0
+          ? 'higher'
+          : 'lower';
+
       setPrediction(
-        `📊 ${data.symbol} | Current: NPR ${data.current_price} | Predicted: NPR ${data.predicted_price} | Change: ${data.change_percent}% | ${data.direction}`
+        `Forecast for ${data.symbol || symbol}: expected ${directionText} movement to NPR ${predictedPrice.toFixed(2)} from NPR ${currentPrice.toFixed(2)} (${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(2)}%).`
       );
     } catch (error: any) {
       console.error('Error getting prediction:', error);
@@ -290,6 +303,22 @@ const App: React.FC = () => {
       return sortDirection === 'asc' ? comparison : -comparison;
     });
 
+  const totalStocks = stocks.length;
+  const topGainer = stocks.reduce<StockData | null>((best, stock) => {
+    if (stock.perChange == null) return best;
+    if (!best || (stock.perChange ?? 0) > (best.perChange ?? -Infinity)) {
+      return stock;
+    }
+    return best;
+  }, null);
+  const topLoser = stocks.reduce<StockData | null>((worst, stock) => {
+    if (stock.perChange == null) return worst;
+    if (!worst || (stock.perChange ?? Infinity) < (worst.perChange ?? Infinity)) {
+      return stock;
+    }
+    return worst;
+  }, null);
+
   return (
     <div className="app-wrapper">
       {/* Header */}
@@ -311,7 +340,7 @@ const App: React.FC = () => {
 
           <div className="dashboard-grid">
             <div className="dashboard-card status-card">
-              <div className="card-icon">📊</div>
+              <div className="card-icon">MKT</div>
               <div className="card-content">
                 <h3>Market Status</h3>
                 <p className="status-text">
@@ -321,7 +350,7 @@ const App: React.FC = () => {
             </div>
 
             <div className="dashboard-card time-card">
-              <div className="card-icon">🕐</div>
+              <div className="card-icon">TIME</div>
               <div className="card-content">
                 <h3>Nepal Time</h3>
                 <p className="time-display">
@@ -334,7 +363,7 @@ const App: React.FC = () => {
 
             {liveIndex && (
               <div className="dashboard-card index-card">
-                <div className="card-icon">📈</div>
+                <div className="card-icon">IDX</div>
                 <div className="card-content">
                   <h3>NEPSE Index</h3>
                   <p className="index-value">{liveIndex.currentIndex?.toFixed(2)}</p>
@@ -344,6 +373,32 @@ const App: React.FC = () => {
                 </div>
               </div>
             )}
+
+            <div className="dashboard-card stocks-card">
+              <div className="card-icon">STK</div>
+              <div className="card-content">
+                <h3>Monitored Stocks</h3>
+                <p className="stock-count">{totalStocks}</p>
+              </div>
+            </div>
+
+            <div className="dashboard-card movers-card">
+              <div className="card-icon">TOP</div>
+              <div className="card-content">
+                <h3>Top Mover</h3>
+                <p className="mover-label">{topGainer?.symbol ? `${topGainer.symbol}` : 'Waiting...'}</p>
+                <p className="mover-value">{topGainer?.perChange != null ? `${topGainer.perChange.toFixed(2)}%` : '-'}</p>
+              </div>
+            </div>
+
+            <div className="dashboard-card movers-card">
+              <div className="card-icon">LOW</div>
+              <div className="card-content">
+                <h3>Biggest Decline</h3>
+                <p className="mover-label">{topLoser?.symbol ? `${topLoser.symbol}` : 'Waiting...'}</p>
+                <p className="mover-value">{topLoser?.perChange != null ? `${topLoser.perChange.toFixed(2)}%` : '-'}</p>
+              </div>
+            </div>
           </div>
 
           <div className="stocks-toolbar">
@@ -435,7 +490,7 @@ const App: React.FC = () => {
                       >
                         <td className="symbol-cell">{stock.symbol || stock.name || '-'}</td>
                         <td className="company-cell" title={stock.companyName || ''}>{stock.companyName || '-'}</td>
-                        <td className="price-cell">₨ {stock.lastTradedPrice?.toFixed(2) || stock.price?.toFixed(2) || '-'}</td>
+                        <td className="price-cell">{stock.lastTradedPrice?.toFixed(2) || stock.price?.toFixed(2) || '-'}</td>
                         <td className={`change-cell ${(stock.pointChange || 0) >= 0 ? 'positive' : 'negative'}`}>
                           {(stock.pointChange || 0) >= 0 ? '▲' : '▼'} {Math.abs(stock.pointChange || 0).toFixed(2)}
                         </td>
@@ -531,15 +586,16 @@ const App: React.FC = () => {
                 onClick={handlePredict}
                 className="predict-btn-premium"
                 disabled={!selectedStock || loading}
+                title="Generate a short-term market forecast"
               >
                 {loading ? (
                   <>
                     <span className="spinner"></span>
-                    Analyzing...
+                    Forecasting...
                   </>
                 ) : (
                   <>
-                    <span>✨</span> Get Prediction
+                    <span>✨</span> Generate Forecast
                   </>
                 )}
               </button>
@@ -547,7 +603,7 @@ const App: React.FC = () => {
 
             {prediction && (
               <div className="prediction-result">
-                <div className="result-label">Prediction Result:</div>
+                <div className="result-label">Forecast Summary:</div>
                 <div className="result-value">{prediction}</div>
               </div>
             )}

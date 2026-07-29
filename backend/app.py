@@ -1,12 +1,15 @@
-from datetime import datetime
+from datetime import datetime, timedelta, date
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 import os
 import pickle
+import threading
 import numpy as np
 import pandas as pd
 import re
 import json
+import calendar
+import requests
 from dotenv import load_dotenv
 load_dotenv()
 from db import (
@@ -18,6 +21,12 @@ app = Flask(__name__)
 CORS(app)
 
 DATA_BASE = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'daily')
+NEPALI_PAISA_LIVE_URL = 'https://nepalipaisa.com/api/GetStockLive'
+NEPAL_OFFSET = timedelta(hours=5, minutes=45)
+
+_daily_refresh_lock = threading.Lock()
+_last_daily_refresh_date: str | None = None
+_daily_refresh_running = False
 
 
 def sanitize_symbol(symbol: str) -> str:
@@ -40,12 +49,317 @@ def update_manifest(symbol: str) -> None:
         except Exception:
             symbols = []
 
-    if symbol not in symbols:
+    if symbol and symbol not in symbols:
         symbols.append(symbol)
-        symbols = sorted(symbols)
-        manifest = {'updatedAt': datetime.now().isoformat(), 'total': len(symbols), 'symbols': symbols}
-        with open(manifest_path, 'w', encoding='utf-8') as fh:
-            json.dump(manifest, fh, indent=2)
+
+    symbols = sorted(set(symbols))
+    manifest = {'updatedAt': datetime.now().isoformat(), 'total': len(symbols), 'symbols': symbols}
+    with open(manifest_path, 'w', encoding='utf-8') as fh:
+        json.dump(manifest, fh, indent=2)
+
+
+def get_nepal_now() -> datetime:
+    return datetime.utcnow() + NEPAL_OFFSET
+
+
+def is_after_market_close(reference: datetime | None = None) -> bool:
+    nepal_now = reference or get_nepal_now()
+    return nepal_now.weekday() < 5 and (nepal_now.hour > 15 or (nepal_now.hour == 15 and nepal_now.minute >= 15))
+
+
+def get_latest_completed_trading_day(reference: datetime | None = None) -> date:
+    nepal_now = reference or get_nepal_now()
+    target_day = nepal_now.date()
+    if not is_after_market_close(nepal_now):
+        target_day -= timedelta(days=1)
+    while target_day.weekday() >= 5:
+        target_day -= timedelta(days=1)
+    return target_day
+
+
+def load_manifest_symbols() -> list[str]:
+    manifest_path = os.path.join(DATA_BASE, '_manifest.json')
+    if not os.path.exists(manifest_path):
+        return []
+
+    try:
+        with open(manifest_path, 'r', encoding='utf-8') as fh:
+            manifest = json.load(fh)
+            symbols = manifest.get('symbols', []) if isinstance(manifest, dict) else []
+            return [str(symbol).strip().upper() for symbol in symbols if str(symbol).strip()]
+    except Exception:
+        return []
+
+
+def load_latest_candle_time(candles: list) -> int | None:
+    latest_time = None
+    for candle in candles or []:
+        try:
+            time_raw = candle.get('time')
+            if time_raw is None:
+                continue
+            time_value = int(time_raw)
+        except Exception:
+            continue
+        if latest_time is None or time_value > latest_time:
+            latest_time = time_value
+    return latest_time
+
+
+def normalize_daily_candle(candle: dict) -> dict | None:
+    try:
+        time_value = int(candle['time'])
+        open_value = float(candle['open'])
+        high_value = float(candle['high'])
+        low_value = float(candle['low'])
+        close_value = float(candle['close'])
+        volume_value = float(candle.get('volume', 0) or 0)
+    except (TypeError, ValueError, KeyError):
+        return None
+
+    return {
+        'time': time_value,
+        'open': open_value,
+        'high': high_value,
+        'low': low_value,
+        'close': close_value,
+        'volume': volume_value,
+    }
+
+
+def merge_daily_candles(existing: list, fresh: list) -> list:
+    merged = {}
+    for candle in existing:
+        if not isinstance(candle, dict):
+            continue
+        time_raw = candle.get('time')
+        if time_raw is None:
+            continue
+        try:
+            merged[int(time_raw)] = candle
+        except (TypeError, ValueError):
+            continue
+    for candle in fresh:
+        if isinstance(candle, dict) and 'time' in candle:
+            try:
+                merged[int(candle['time'])] = candle
+            except (TypeError, ValueError):
+                continue
+    return [merged[key] for key in sorted(merged)]
+
+
+def parse_date_value(date_string) -> date | None:
+    if isinstance(date_string, datetime):
+        return date_string.date()
+    if isinstance(date_string, date):
+        return date_string
+    if isinstance(date_string, (int, float)):
+        try:
+            return datetime.fromtimestamp(int(date_string)).date()
+        except (OverflowError, OSError, ValueError):
+            return None
+
+    if not isinstance(date_string, str):
+        return None
+
+    text = date_string.strip()
+    if not text:
+        return None
+
+    cleaned = text.replace('As of ', '', 1).replace('as of ', '', 1)
+    if '|' in cleaned:
+        cleaned = cleaned.split('|', 1)[0].strip()
+
+    for fmt in (
+        '%Y-%m-%d',
+        '%Y/%m/%d',
+        '%d-%m-%Y',
+        '%d/%m/%Y',
+        '%d %b %Y',
+        '%d %B %Y',
+        '%a, %d %b %Y',
+        '%a, %d %B %Y',
+        '%A, %d %b %Y',
+        '%A, %d %B %Y',
+        '%Y-%m-%d %H:%M:%S',
+        '%Y-%m-%d %H:%M:%S.%f',
+        '%a, %d %b %Y | %I:%M:%S %p',
+        '%a, %d %b %Y %I:%M:%S %p',
+    ):
+        try:
+            return datetime.strptime(cleaned, fmt).date()
+        except ValueError:
+            continue
+
+    for pattern in (
+        r'(\d{4})-(\d{2})-(\d{2})',
+        r'(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})',
+        r'([A-Za-z]{3,9})\s+(\d{1,2}),\s*(\d{4})',
+    ):
+        match = re.search(pattern, cleaned)
+        if not match:
+            continue
+        try:
+            if pattern.startswith(r'(\d{4})'):
+                return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+            if pattern.startswith(r'(\d{1,2})'):
+                return datetime.strptime(f"{match.group(1)} {match.group(2)} {match.group(3)}", '%d %b %Y').date()
+            return datetime.strptime(f"{match.group(2)} {match.group(1)} {match.group(3)}", '%d %b %Y').date()
+        except ValueError:
+            continue
+
+    return None
+
+
+def build_daily_candle_from_stock(stock: dict, date_string: str) -> dict | None:
+    try:
+        open_value = float(stock.get('openingPrice') or stock.get('openPrice') or stock.get('open') or stock.get('closingPrice') or stock.get('lastTradedPrice'))
+        high_value = float(stock.get('maxPrice') or stock.get('highPrice') or stock.get('high') or open_value)
+        low_value = float(stock.get('minPrice') or stock.get('lowPrice') or stock.get('low') or open_value)
+        close_value = float(stock.get('closingPrice') or stock.get('lastTradedPrice') or stock.get('close') or open_value)
+        volume_value = float(stock.get('volume') or stock.get('tradedQuantity') or stock.get('traded_quantity') or 0)
+    except (TypeError, ValueError):
+        return None
+
+    if not all(map(lambda value: value is not None, [open_value, high_value, low_value, close_value])):
+        return None
+
+    date_obj = parse_date_value(date_string)
+    if date_obj is None:
+        return None
+
+    return {
+        'time': calendar.timegm((date_obj.year, date_obj.month, date_obj.day, 0, 0, 0, 0, 0, 0)),
+        'open': open_value,
+        'high': high_value,
+        'low': low_value,
+        'close': close_value,
+        'volume': volume_value,
+    }
+
+
+def fetch_live_stock_snapshot() -> dict | None:
+    response = requests.get(
+        NEPALI_PAISA_LIVE_URL,
+        headers={
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+            'Accept': 'application/json',
+        },
+        timeout=30,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    stocks = payload.get('result', {}).get('stocks', []) if isinstance(payload, dict) else []
+    if not isinstance(stocks, list) or not stocks:
+        return None
+
+    return {
+        'stocks': stocks,
+        'dateString': payload.get('result', {}).get('stocks', [{}])[0].get('asOfDateString') if isinstance(payload, dict) else None,
+    }
+
+
+def refresh_daily_symbol(symbol: str, target_day=None) -> bool:
+    target_day = target_day or get_latest_completed_trading_day()
+
+    try:
+        snapshot = fetch_live_stock_snapshot()
+    except Exception as exc:
+        print(f'Failed to refresh {symbol}: {exc}')
+        return False
+
+    if not snapshot:
+        return False
+
+    date_string = target_day.isoformat()
+    stock = next((item for item in snapshot['stocks'] if str(item.get('stockSymbol') or item.get('symbol') or '').strip().upper() == symbol), None)
+    if not stock:
+        return False
+
+    candle = build_daily_candle_from_stock(stock, date_string)
+    if candle is None:
+        return False
+
+    existing = load_daily_candles(symbol)
+    latest_existing_time = load_latest_candle_time(existing)
+    merged = merge_daily_candles(existing, [candle])
+    if latest_existing_time is None or int(candle['time']) >= int(latest_existing_time):
+        save_daily_candles(symbol, merged)
+        update_manifest(symbol)
+    return True
+
+
+def refresh_all_daily_symbols(target_day=None) -> int:
+    global _last_daily_refresh_date, _daily_refresh_running
+
+    target_day = target_day or get_latest_completed_trading_day()
+    target_key = target_day.isoformat()
+
+    with _daily_refresh_lock:
+        if _daily_refresh_running or _last_daily_refresh_date == target_key:
+            return 0
+        _daily_refresh_running = True
+
+    try:
+        snapshot = fetch_live_stock_snapshot()
+        if not snapshot:
+            return 0
+
+        refreshed = 0
+        date_string = target_key
+        symbols_to_refresh = set(load_manifest_symbols())
+        symbols_to_refresh.update(
+            str(item.get('stockSymbol') or item.get('symbol') or '').strip().upper()
+            for item in snapshot['stocks']
+            if isinstance(item, dict)
+        )
+
+        for raw_symbol in sorted(symbols_to_refresh):
+            if not raw_symbol:
+                continue
+
+            stock = next((item for item in snapshot['stocks'] if str(item.get('stockSymbol') or item.get('symbol') or '').strip().upper() == raw_symbol), None)
+            if not stock:
+                continue
+
+            candle = build_daily_candle_from_stock(stock, date_string)
+            if candle is None:
+                continue
+
+            existing = load_daily_candles(raw_symbol)
+            merged = merge_daily_candles(existing, [candle])
+            save_daily_candles(raw_symbol, merged)
+            update_manifest(raw_symbol)
+            refreshed += 1
+
+        with _daily_refresh_lock:
+            _last_daily_refresh_date = target_key
+
+        return refreshed
+    finally:
+        with _daily_refresh_lock:
+            _daily_refresh_running = False
+
+
+def ensure_daily_data_current(symbol: str) -> None:
+    target_day = get_latest_completed_trading_day()
+    candles = load_daily_candles(symbol)
+    latest_time = load_latest_candle_time(candles)
+
+    needs_refresh = True
+    if latest_time is not None:
+        latest_day = datetime.utcfromtimestamp(latest_time).date()
+        needs_refresh = latest_day < target_day
+
+    if needs_refresh:
+        refresh_daily_symbol(symbol, target_day)
+
+    target_key = target_day.isoformat()
+    with _daily_refresh_lock:
+        should_refresh_all = _last_daily_refresh_date != target_key and not _daily_refresh_running
+
+    if should_refresh_all:
+        threading.Thread(target=refresh_all_daily_symbols, args=(target_day,), daemon=True).start()
 
 
 def load_daily_candles(symbol: str) -> list:
@@ -268,6 +582,7 @@ def get_daily_candles():
     if not symbol:
         return jsonify({'status': 'error', 'message': 'symbol query parameter required'}), 400
 
+    ensure_daily_data_current(symbol)
     filepath = get_daily_file(symbol)
     if not os.path.exists(filepath):
         return jsonify({'status': 'error', 'message': f'No data file for symbol {symbol}'}), 404
@@ -319,6 +634,18 @@ def post_daily_candle():
     update_manifest(symbol)
 
     return jsonify({'status': 'success', 'action': action, 'symbol': symbol, 'time': updated_candle['time']}), 200
+
+
+@app.route('/api/refresh-daily-candles', methods=['POST'])
+def refresh_daily_candles():
+    """Refresh all daily candle JSON files up to the latest completed trading day."""
+    target_day = get_latest_completed_trading_day()
+    refreshed = refresh_all_daily_symbols(target_day)
+    return jsonify({
+        'status': 'success',
+        'date': target_day.isoformat(),
+        'refreshed': refreshed,
+    }), 200
 
 
 @app.route('/api/symbols', methods=['GET'])

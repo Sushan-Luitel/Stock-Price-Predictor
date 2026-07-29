@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import re
@@ -41,14 +42,26 @@ def parse_float(value):
         return None
 
 
-def main():
-    if len(sys.argv) < 2:
-        print("Usage: python scripts/convert_excel_to_json.py /path/to/nepse_all.xlsx")
-        sys.exit(1)
+def parse_args():
+    parser = argparse.ArgumentParser(description="Convert a Nepse Excel workbook into JSON candle files")
+    parser.add_argument("excel_path", help="Path to the Excel workbook")
+    parser.add_argument("--output-dir", default="data/daily", help="Where to write the generated JSON files")
+    parser.add_argument("--mode", choices=["daily", "intraday"], default="daily", help="Choose daily or intraday export format")
+    parser.add_argument("--clean", action="store_true", help="Remove existing JSON files in the output directory before writing")
+    return parser.parse_args()
 
-    excel_path = sys.argv[1]
-    output_dir = os.path.join(os.path.dirname(__file__), "..", "data", "daily")
+
+def main():
+    args = parse_args()
+    excel_path = args.excel_path
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    output_dir = os.path.abspath(os.path.join(repo_root, args.output_dir))
     os.makedirs(output_dir, exist_ok=True)
+
+    if args.clean:
+        for entry in os.listdir(output_dir):
+            if entry.endswith(".json"):
+                os.remove(os.path.join(output_dir, entry))
 
     print(f"📂 Reading: {excel_path}")
     xl = pd.ExcelFile(excel_path)
@@ -130,16 +143,18 @@ def main():
             json.dump(candles, f)
         symbols_saved.append(symbol)
 
-    manifest = {
-        "updatedAt": datetime.now().isoformat(),
-        "total": len(symbols_saved),
-        "symbols": sorted(symbols_saved),
-    }
-    with open(os.path.join(output_dir, "_manifest.json"), "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2)
+    if args.mode == "daily":
+        manifest = {
+            "updatedAt": datetime.now().isoformat(),
+            "total": len(symbols_saved),
+            "symbols": sorted(symbols_saved),
+        }
+        with open(os.path.join(output_dir, "_manifest.json"), "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2)
 
-    print(f"\n✅ Done! {len(symbols_saved)} symbols saved to data/daily/")
-    print(f"📄 Manifest: data/daily/_manifest.json")
+    print(f"\n✅ Done! {len(symbols_saved)} symbols saved to {output_dir}")
+    if args.mode == "daily":
+        print(f"📄 Manifest: {os.path.join(output_dir, '_manifest.json')}")
     print(f"\nSample symbols: {sorted(symbols_saved)[:10]}")
 
 

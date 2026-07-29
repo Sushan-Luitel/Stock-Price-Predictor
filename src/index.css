@@ -3,19 +3,19 @@
   --font-display: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'Courier New', Courier, monospace;
   
-  --bg-main: #0a0c10;
-  --bg-card: rgba(20, 24, 34, 0.6);
-  --bg-card-hover: rgba(30, 35, 48, 0.8);
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --border-color: rgba(255, 255, 255, 0.08);
+  --bg-main: #101a22;
+  --bg-card: rgba(18, 28, 36, 0.92);
+  --bg-card-hover: rgba(24, 36, 46, 0.96);
+  --text-primary: #e8f0ea;
+  --text-secondary: #9bb0a1;
+  --border-color: rgba(145, 185, 155, 0.14);
   
-  --accent-green: #10b981;
-  --accent-green-glow: rgba(16, 185, 129, 0.2);
-  --accent-red: #ef4444;
-  --accent-red-glow: rgba(239, 68, 68, 0.2);
-  --accent-blue: #3b82f6;
-  --accent-blue-glow: rgba(59, 130, 246, 0.2);
+  --accent-green: #6fb177;
+  --accent-green-glow: rgba(111, 177, 119, 0.14);
+  --accent-red: #c2736f;
+  --accent-red-glow: rgba(194, 115, 111, 0.14);
+  --accent-blue: #5f8f9a;
+  --accent-blue-glow: rgba(95, 143, 154, 0.14);
 }
 
 * {
@@ -27,9 +27,7 @@
 body {
   font-family: var(--font-sans);
   background: var(--bg-main);
-  background-image: 
-    radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.08) 0%, transparent 50%);
+  background-image: none;
   color: var(--text-primary);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
