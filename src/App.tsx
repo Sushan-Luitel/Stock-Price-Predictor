@@ -38,6 +38,35 @@ interface LiveIndexData {
   previousIndex?: number;
 }
 
+interface LiveStockSnapshot {
+  symbol?: string;
+  name?: string;
+  companyName?: string;
+  price?: number;
+  lastTradedPrice?: number;
+}
+
+const getSnapshotPrice = (stock: LiveStockSnapshot): number | null => {
+  const value = Number(stock.lastTradedPrice ?? stock.price);
+  return Number.isFinite(value) ? value : null;
+};
+
+const getLivePriceForSymbol = (stocks: LiveStockSnapshot[], symbol: string): number | null => {
+  const normalizedSymbol = symbol.trim().toUpperCase();
+  if (!normalizedSymbol) {
+    return null;
+  }
+
+  const match = stocks.find((stock) => {
+    const candidates = [stock.symbol, stock.name, stock.companyName]
+      .filter((value): value is string => Boolean(value))
+      .map((value) => value.trim().toUpperCase());
+    return candidates.indexOf(normalizedSymbol) !== -1;
+  });
+
+  return match ? getSnapshotPrice(match) : null;
+};
+
 type SortKey =
   | 'symbol'
   | 'name'
@@ -61,6 +90,7 @@ const App: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
 
   interface PredictionData {
+    symbol: string;
     predictedPrice: number;
     currentPrice: number;
     change: number;
@@ -164,17 +194,18 @@ const App: React.FC = () => {
         model: 'random_forest'
       });
       const data = response.data || {};
-      const currentPrice = Number(data.current_price ?? data.currentPrice ?? 0);
+      const apiCurrentPrice = Number(data.current_price ?? data.currentPrice ?? 0);
       const predictedPrice = Number(data.predicted_price ?? data.predictedPrice ?? 0);
-      const change = Number((predictedPrice || 0) - (currentPrice || 0));
-      const changePercent = Number(data.change_percent ?? data.changePercent ?? (currentPrice ? (change / currentPrice) * 100 : 0));
+      const liveCurrentPrice = getLivePriceForSymbol(latestStocks as LiveStockSnapshot[], symbol) ?? apiCurrentPrice;
+      const change = Number((predictedPrice || 0) - (liveCurrentPrice || 0));
+      const changePercent = Number((liveCurrentPrice ? (change / liveCurrentPrice) * 100 : 0));
       const model = data.model || undefined;
 
       setPrediction(
-        `Forecast for ${data.symbol || symbol}: expected ${changePercent >= 0 ? 'higher' : 'lower'} movement to NPR ${predictedPrice.toFixed(2)} from NPR ${currentPrice.toFixed(2)} (${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(2)}%).`
+        `Forecast for ${data.symbol || symbol}: expected ${changePercent >= 0 ? 'higher' : 'lower'} movement to NPR ${predictedPrice.toFixed(2)} from NPR ${liveCurrentPrice.toFixed(2)} (${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(2)}%).`
       );
 
-      setPredictionData({ predictedPrice, currentPrice, change, changePercent, model });
+      setPredictionData({ symbol: data.symbol || symbol, predictedPrice, currentPrice: liveCurrentPrice, change, changePercent, model });
     } catch (error: any) {
       console.error('Error getting prediction:', error);
       const serverMessage = error.response?.data?.message;
@@ -189,6 +220,33 @@ const App: React.FC = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!predictionData?.symbol) {
+      return;
+    }
+
+    const liveCurrentPrice = getLivePriceForSymbol(latestStocks as LiveStockSnapshot[], predictionData.symbol);
+    if (liveCurrentPrice == null || liveCurrentPrice === predictionData.currentPrice) {
+      return;
+    }
+
+    const change = predictionData.predictedPrice - liveCurrentPrice;
+    const changePercent = liveCurrentPrice ? (change / liveCurrentPrice) * 100 : 0;
+
+    setPredictionData((current) => {
+      if (!current || current.symbol !== predictionData.symbol || current.currentPrice === liveCurrentPrice) {
+        return current;
+      }
+
+      return {
+        ...current,
+        currentPrice: liveCurrentPrice,
+        change,
+        changePercent,
+      };
+    });
+  }, [latestStocks, predictionData]);
 
   const getTodayMarketStatus = (): string => {
     return isMarketOpen() ? 'Open' : 'Closed';

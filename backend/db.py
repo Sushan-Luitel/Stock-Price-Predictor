@@ -1,13 +1,19 @@
-import psycopg2
+import os
+from datetime import datetime
+from dotenv import load_dotenv
+load_dotenv()
+
 import pandas as pd
+import psycopg2
+
 
 def get_connection():
     return psycopg2.connect(
-        host="localhost",
-        database="stock_price_predictor",
-        user="postgres",
-        password="1234",
-        port="5432"
+        host=os.getenv("DB_HOST", os.getenv("POSTGRES_HOST", "localhost")),
+        database=os.getenv("DB_NAME", os.getenv("POSTGRES_DB", "stock_price_predictor")),
+        user=os.getenv("DB_USER", os.getenv("POSTGRES_USER", "postgres")),
+        password=os.getenv("DB_PASSWORD", os.getenv("POSTGRES_PASSWORD", "postgres")),
+        port=os.getenv("DB_PORT", os.getenv("POSTGRES_PORT", "5432")),
     )
 
 
@@ -28,6 +34,23 @@ def get_company_id(symbol):
     if result:
         return result[0]
     return None
+
+
+def create_company(symbol):
+    conn = get_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            "INSERT INTO company (symbol, company_name) VALUES (%s, %s) RETURNING company_id",
+            (symbol.upper(), symbol.title()),
+        )
+        result = cur.fetchone()
+        conn.commit()
+        return result[0] if result else None
+    finally:
+        cur.close()
+        conn.close()
 
 
 def save_historical_data(df, symbol):
@@ -108,32 +131,35 @@ def get_all_symbols():
 
     return symbols
 
-from datetime import datetime
-
 def save_prediction(symbol, predicted_price):
     company_id = get_company_id(symbol)
 
     if company_id is None:
-        return
+        company_id = create_company(symbol)
+
+    if company_id is None:
+        return None
 
     conn = get_connection()
     cur = conn.cursor()
+    prediction_time = datetime.now()
 
-    cur.execute("""
-        INSERT INTO prediction
-        (company_id, prediction_date, prediction_time, predicted_price)
-        VALUES (%s, %s, %s, %s)
-    """, (
-        company_id,
-        datetime.now().date(),
-        datetime.now(),
-        float(predicted_price)
-    ))
-
-    conn.commit()
-
-    cur.close()
-    conn.close()
+    try:
+        cur.execute("""
+            INSERT INTO prediction
+            (company_id, prediction_date, prediction_time, predicted_price)
+            VALUES (%s, %s, %s, %s)
+        """, (
+            company_id,
+            prediction_time.date(),
+            prediction_time,
+            float(predicted_price)
+        ))
+        conn.commit()
+        return True
+    finally:
+        cur.close()
+        conn.close()
 # -------------------------
 # Test
 # -------------------------

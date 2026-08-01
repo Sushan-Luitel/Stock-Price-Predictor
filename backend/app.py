@@ -259,6 +259,58 @@ def fetch_live_stock_snapshot() -> dict | None:
     }
 
 
+def get_live_stock_for_symbol(symbol: str) -> dict | None:
+    try:
+        snapshot = fetch_live_stock_snapshot()
+    except Exception as exc:
+        print(f'Live snapshot unavailable for {symbol}: {exc}')
+        return None
+
+    if not snapshot:
+        return None
+
+    normalized_symbol = sanitize_symbol(symbol)
+    return next(
+        (
+            item
+            for item in snapshot['stocks']
+            if str(item.get('stockSymbol') or item.get('symbol') or '').strip().upper() == normalized_symbol
+        ),
+        None,
+    )
+
+
+def build_live_adjusted_history(history, live_stock: dict | None):
+    if history is None or history.empty or not live_stock:
+        return history, None
+
+    live_date = get_nepal_now().date()
+    live_candle = build_daily_candle_from_stock(live_stock, live_date.isoformat())
+    if live_candle is None:
+        return history, None
+
+    adjusted = history.copy()
+    adjusted['date'] = pd.to_datetime(adjusted['date'], errors='coerce')
+    adjusted = adjusted.dropna(subset=['date']).sort_values('date').reset_index(drop=True)
+
+    live_row = pd.DataFrame([
+        {
+            'date': pd.Timestamp(live_date),
+            'open': live_candle['open'],
+            'high': live_candle['high'],
+            'low': live_candle['low'],
+            'close': live_candle['close'],
+            'volume': live_candle['volume'],
+        }
+    ])
+
+    if not adjusted.empty and adjusted.iloc[-1]['date'].date() == live_date:
+        adjusted = adjusted.iloc[:-1].copy()
+
+    adjusted = pd.concat([adjusted, live_row], ignore_index=True)
+    return adjusted, live_candle
+
+
 def refresh_daily_symbol(symbol: str, target_day=None) -> bool:
     target_day = target_day or get_latest_completed_trading_day()
 
@@ -458,7 +510,7 @@ def load_symbol_models(symbol):
     except Exception as e:
         print(e)
         return None
-PREDICTION_CACHE = {}
+MODEL_CACHE = {}
 
 
 def prepare_training_features(df):
@@ -527,9 +579,6 @@ def build_fallback_prediction(history):
 def load_prediction_history_frame(symbol: str):
     cache_key = sanitize_symbol(symbol)
 
-    if cache_key in PREDICTION_CACHE:
-        return PREDICTION_CACHE[cache_key].get("history")
-
     try:
         history = load_historical_data(cache_key)
     except Exception as exc:
@@ -587,11 +636,6 @@ def get_prediction_artifacts(symbol: str):
     except Exception:
         has_model_files = False
 
-    if cache_key in PREDICTION_CACHE:
-        # ensure cached entry reflects current model files presence
-        PREDICTION_CACHE[cache_key]['has_model_bundle'] = has_model_files
-        return PREDICTION_CACHE[cache_key]
-
     history = load_prediction_history_frame(cache_key)
     if history is None or history.empty or "close" not in history.columns:
         # Return artifacts with has_model_bundle flag derived from model files presence
@@ -604,32 +648,37 @@ def get_prediction_artifacts(symbol: str):
             "fallback_prediction": None,
             "has_model_bundle": has_model_files,
         }
-        PREDICTION_CACHE[cache_key] = artifacts
         return artifacts
 
     history = history.sort_values("date").reset_index(drop=True)
-    current_price = float(pd.to_numeric(history["close"], errors="coerce").dropna().iloc[-1])
-    fallback_prediction = build_fallback_prediction(history)
+    live_stock = get_live_stock_for_symbol(cache_key)
+    adjusted_history, live_candle = build_live_adjusted_history(history, live_stock)
+    source_history = adjusted_history if adjusted_history is not None and not adjusted_history.empty else history
+    current_price_source = source_history
+    current_price = float(pd.to_numeric(current_price_source["close"], errors="coerce").dropna().iloc[-1])
+    fallback_prediction = build_fallback_prediction(source_history)
 
-    inference_frame = prepare_features(history)
+    inference_frame = prepare_features(source_history)
     artifacts = {
         "models": {},
         "latest_scaled": None,
         "current_price": current_price,
         "records": len(history),
-        "history": history,
+        "history": source_history,
         "fallback_prediction": fallback_prediction,
         "has_model_bundle": has_model_files,
     }
 
     if inference_frame.empty:
-        PREDICTION_CACHE[cache_key] = artifacts
         return artifacts
 
-    model_bundle = load_symbol_models(cache_key)
+    model_bundle = MODEL_CACHE.get(cache_key)
+    if model_bundle is None:
+        model_bundle = load_symbol_models(cache_key)
+        MODEL_CACHE[cache_key] = model_bundle
+
     artifacts['has_model_bundle'] = model_bundle is not None
     if model_bundle is None:
-        PREDICTION_CACHE[cache_key] = artifacts
         return artifacts
 
     scaler = model_bundle["scaler"]
@@ -646,8 +695,6 @@ def get_prediction_artifacts(symbol: str):
         "random_forest": model_bundle["random_forest"],
     }
     artifacts["latest_scaled"] = latest_scaled
-
-    PREDICTION_CACHE[cache_key] = artifacts
 
     return artifacts
 
