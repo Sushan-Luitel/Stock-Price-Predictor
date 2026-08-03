@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, date
+from datetime import datetime, timedelta, date, UTC
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 import os
@@ -11,7 +11,7 @@ import json
 import calendar
 import requests
 from dotenv import load_dotenv
-load_dotenv()
+load_dotenv(override=True)
 from db import (
     load_historical_data,
     save_prediction,
@@ -59,7 +59,7 @@ def update_manifest(symbol: str) -> None:
 
 
 def get_nepal_now() -> datetime:
-    return datetime.utcnow() + NEPAL_OFFSET
+    return datetime.now(UTC) + NEPAL_OFFSET
 
 
 def is_after_market_close(reference: datetime | None = None) -> bool:
@@ -257,6 +257,58 @@ def fetch_live_stock_snapshot() -> dict | None:
         'stocks': stocks,
         'dateString': payload.get('result', {}).get('stocks', [{}])[0].get('asOfDateString') if isinstance(payload, dict) else None,
     }
+
+
+def get_live_stock_for_symbol(symbol: str) -> dict | None:
+    try:
+        snapshot = fetch_live_stock_snapshot()
+    except Exception as exc:
+        print(f'Live snapshot unavailable for {symbol}: {exc}')
+        return None
+
+    if not snapshot:
+        return None
+
+    normalized_symbol = sanitize_symbol(symbol)
+    return next(
+        (
+            item
+            for item in snapshot['stocks']
+            if str(item.get('stockSymbol') or item.get('symbol') or '').strip().upper() == normalized_symbol
+        ),
+        None,
+    )
+
+
+def build_live_adjusted_history(history, live_stock: dict | None):
+    if history is None or history.empty or not live_stock:
+        return history, None
+
+    live_date = get_nepal_now().date()
+    live_candle = build_daily_candle_from_stock(live_stock, live_date.isoformat())
+    if live_candle is None:
+        return history, None
+
+    adjusted = history.copy()
+    adjusted['date'] = pd.to_datetime(adjusted['date'], errors='coerce')
+    adjusted = adjusted.dropna(subset=['date']).sort_values('date').reset_index(drop=True)
+
+    live_row = pd.DataFrame([
+        {
+            'date': pd.Timestamp(live_date),
+            'open': live_candle['open'],
+            'high': live_candle['high'],
+            'low': live_candle['low'],
+            'close': live_candle['close'],
+            'volume': live_candle['volume'],
+        }
+    ])
+
+    if not adjusted.empty and adjusted.iloc[-1]['date'].date() == live_date:
+        adjusted = adjusted.iloc[:-1].copy()
+
+    adjusted = pd.concat([adjusted, live_row], ignore_index=True)
+    return adjusted, live_candle
 
 
 def refresh_daily_symbol(symbol: str, target_day=None) -> bool:
@@ -458,7 +510,7 @@ def load_symbol_models(symbol):
     except Exception as e:
         print(e)
         return None
-PREDICTION_CACHE = {}
+MODEL_CACHE = {}
 
 
 def prepare_training_features(df):
@@ -527,9 +579,6 @@ def build_fallback_prediction(history):
 def load_prediction_history_frame(symbol: str):
     cache_key = sanitize_symbol(symbol)
 
-    if cache_key in PREDICTION_CACHE:
-        return PREDICTION_CACHE[cache_key].get("history")
-
     try:
         history = load_historical_data(cache_key)
     except Exception as exc:
@@ -542,8 +591,17 @@ def load_prediction_history_frame(symbol: str):
             history["date"] = pd.to_datetime(history["date"], errors="coerce")
         else:
             history["date"] = pd.to_datetime(history.index, errors="coerce")
+        for col in ["open", "high", "low", "close", "volume"]:
+            if col in history.columns:
+                history[col] = pd.to_numeric(history[col], errors="coerce")
         history = history.dropna(subset=["date"]).sort_values("date").reset_index(drop=True)
         return history
+
+    # Keep local JSON up to date before using it as a fallback when DB is unavailable.
+    try:
+        ensure_daily_data_current(cache_key)
+    except Exception as exc:
+        print(f"Daily refresh skipped for {cache_key}: {exc}")
 
     local_path = get_daily_file(cache_key)
     if os.path.exists(local_path):
@@ -556,18 +614,39 @@ def load_prediction_history_frame(symbol: str):
                     if not isinstance(item, dict):
                         continue
                     try:
+                        time_value = item.get("time")
+                        date_value = item.get("date")
+                        parsed_date = (
+                            pd.to_datetime(time_value, unit="s", errors="coerce")
+                            if time_value is not None else pd.NaT
+                        )
+                        if pd.isna(parsed_date):
+                            parsed_date = pd.to_datetime(date_value, errors="coerce")
+
+                        open_value = pd.to_numeric(item.get("open"), errors="coerce")
+                        high_value = pd.to_numeric(item.get("high"), errors="coerce")
+                        low_value = pd.to_numeric(item.get("low"), errors="coerce")
+                        close_value = pd.to_numeric(item.get("close"), errors="coerce")
+                        volume_value = pd.to_numeric(item.get("volume", 0), errors="coerce")
+
+                        if pd.isna(parsed_date) or pd.isna(close_value):
+                            continue
+
                         rows.append({
-                            "date": pd.to_datetime(item.get("time"), unit="s", errors="coerce") or pd.to_datetime(item.get("date"), errors="coerce"),
-                            "open": float(item.get("open", 0)),
-                            "high": float(item.get("high", 0)),
-                            "low": float(item.get("low", 0)),
-                            "close": float(item.get("close", 0)),
-                            "volume": float(item.get("volume", 0)),
+                            "date": parsed_date,
+                            "open": float(open_value) if not pd.isna(open_value) else float(close_value),
+                            "high": float(high_value) if not pd.isna(high_value) else float(close_value),
+                            "low": float(low_value) if not pd.isna(low_value) else float(close_value),
+                            "close": float(close_value),
+                            "volume": float(volume_value) if not pd.isna(volume_value) else 0.0,
                         })
                     except Exception:
                         continue
                 if rows:
                     history = pd.DataFrame(rows)
+                    for col in ["open", "high", "low", "close", "volume"]:
+                        if col in history.columns:
+                            history[col] = pd.to_numeric(history[col], errors="coerce")
                     history = history.dropna(subset=["date"]).sort_values("date").reset_index(drop=True)
                     return history
         except Exception as exc:
@@ -587,11 +666,6 @@ def get_prediction_artifacts(symbol: str):
     except Exception:
         has_model_files = False
 
-    if cache_key in PREDICTION_CACHE:
-        # ensure cached entry reflects current model files presence
-        PREDICTION_CACHE[cache_key]['has_model_bundle'] = has_model_files
-        return PREDICTION_CACHE[cache_key]
-
     history = load_prediction_history_frame(cache_key)
     if history is None or history.empty or "close" not in history.columns:
         # Return artifacts with has_model_bundle flag derived from model files presence
@@ -604,32 +678,54 @@ def get_prediction_artifacts(symbol: str):
             "fallback_prediction": None,
             "has_model_bundle": has_model_files,
         }
-        PREDICTION_CACHE[cache_key] = artifacts
         return artifacts
 
     history = history.sort_values("date").reset_index(drop=True)
-    current_price = float(pd.to_numeric(history["close"], errors="coerce").dropna().iloc[-1])
-    fallback_prediction = build_fallback_prediction(history)
+    live_stock = get_live_stock_for_symbol(cache_key)
+    adjusted_history, live_candle = build_live_adjusted_history(history, live_stock)
+    source_history = adjusted_history if adjusted_history is not None and not adjusted_history.empty else history
+    for col in ["open", "high", "low", "close", "volume"]:
+        if col in source_history.columns:
+            source_history[col] = pd.to_numeric(source_history[col], errors="coerce")
+    source_history = source_history.dropna(subset=["close"]).reset_index(drop=True)
 
-    inference_frame = prepare_features(history)
+    if source_history.empty:
+        artifacts = {
+            "models": {},
+            "latest_scaled": None,
+            "current_price": None,
+            "records": len(history),
+            "history": source_history,
+            "fallback_prediction": None,
+            "has_model_bundle": has_model_files,
+        }
+        return artifacts
+
+    current_price_source = source_history
+    current_price = float(pd.to_numeric(current_price_source["close"], errors="coerce").dropna().iloc[-1])
+    fallback_prediction = build_fallback_prediction(source_history)
+
+    inference_frame = prepare_features(source_history)
     artifacts = {
         "models": {},
         "latest_scaled": None,
         "current_price": current_price,
         "records": len(history),
-        "history": history,
+        "history": source_history,
         "fallback_prediction": fallback_prediction,
         "has_model_bundle": has_model_files,
     }
 
     if inference_frame.empty:
-        PREDICTION_CACHE[cache_key] = artifacts
         return artifacts
 
-    model_bundle = load_symbol_models(cache_key)
+    model_bundle = MODEL_CACHE.get(cache_key)
+    if model_bundle is None:
+        model_bundle = load_symbol_models(cache_key)
+        MODEL_CACHE[cache_key] = model_bundle
+
     artifacts['has_model_bundle'] = model_bundle is not None
     if model_bundle is None:
-        PREDICTION_CACHE[cache_key] = artifacts
         return artifacts
 
     scaler = model_bundle["scaler"]
@@ -646,8 +742,6 @@ def get_prediction_artifacts(symbol: str):
         "random_forest": model_bundle["random_forest"],
     }
     artifacts["latest_scaled"] = latest_scaled
-
-    PREDICTION_CACHE[cache_key] = artifacts
 
     return artifacts
 
